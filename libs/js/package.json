@@ -1,0 +1,14 @@
+{
+  "name": "skeleton-app-vision-report",
+  "version": "0.1.0",
+  "description": "Envia ao skeleton-app-vision o inventário de dependências de uma aplicação JavaScript (React, React Native...), lido do package.json e do lockfile. Roda no build/CI.",
+  "type": "module",
+  "private": true,
+  "bin": { "skeleton-app-vision-report": "./skeleton-app-vision-report.mjs" },
+  "main": "./skeleton-app-vision-report.mjs",
+  "exports": { ".": "./skeleton-app-vision-report.mjs" },
+  "files": ["skeleton-app-vision-report.mjs"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "license": "UNLICENSED"
+}

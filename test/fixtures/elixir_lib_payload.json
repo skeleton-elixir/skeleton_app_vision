@@ -1,0 +1,133 @@
+{
+  "components": [
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "finch",
+      "version": "0.25.0",
+      "via": [
+        "req"
+      ]
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "hex",
+      "version": "2.7.0",
+      "via": []
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "hpax",
+      "version": "1.1.0",
+      "via": [
+        "req",
+        "finch",
+        "mint"
+      ]
+    },
+    {
+      "direct": true,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "jason",
+      "version": "1.4.5",
+      "via": []
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "mime",
+      "version": "2.0.7",
+      "via": [
+        "req"
+      ]
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "mint",
+      "version": "1.11.0",
+      "via": [
+        "req",
+        "finch"
+      ]
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "nimble_options",
+      "version": "1.2.0",
+      "via": [
+        "req",
+        "finch"
+      ]
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "nimble_pool",
+      "version": "1.2.0",
+      "via": [
+        "req",
+        "finch"
+      ]
+    },
+    {
+      "direct": true,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "req",
+      "version": "0.7.5",
+      "via": []
+    },
+    {
+      "direct": false,
+      "ecosystem": "hex",
+      "loaded": true,
+      "name": "telemetry",
+      "version": "1.4.3",
+      "via": [
+        "req",
+        "finch"
+      ]
+    },
+    {
+      "direct": false,
+      "ecosystem": "system",
+      "loaded": true,
+      "name": "openssl",
+      "version": "3.5.8",
+      "via": []
+    }
+  ],
+  "environment": "dev",
+  "lib": {
+    "name": "skeleton_app_vision",
+    "version": "0.1.0"
+  },
+  "os": {
+    "kernel": "25.6.0",
+    "name": "macOS",
+    "release": null
+  },
+  "runtime": [
+    {
+      "name": "Elixir",
+      "version": "1.20.5"
+    },
+    {
+      "name": "Erlang/OTP",
+      "version": "29.1.2"
+    }
+  ],
+  "started_at": "2026-12-01T02:12:03Z"
+}

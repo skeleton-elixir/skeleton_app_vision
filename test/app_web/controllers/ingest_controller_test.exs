@@ -1,0 +1,410 @@
+defmodule AppWeb.IngestControllerTest do
+  use AppWeb.ConnCase, async: true
+
+  import App.InventoryFixtures
+
+  alias App.Inventory
+
+  setup %{conn: conn} do
+    {project, token} = project_fixture()
+
+    conn =
+      conn
+      |> put_req_header("accept", "application/json")
+      |> put_req_header("content-type", "application/json")
+
+    %{conn: conn, project: project, token: token}
+  end
+
+  defp authed(conn, token), do: put_req_header(conn, "authorization", "Bearer " <> token)
+
+  describe "autenticação" do
+    test "sem token → 401", %{conn: conn} do
+      conn = post(conn, ~p"/api/ingest", valid_payload())
+      assert json_response(conn, 401)["error"] == "unauthorized"
+    end
+
+    test "token inválido → 401", %{conn: conn} do
+      conn = conn |> authed("avt_naoexiste") |> post(~p"/api/ingest", valid_payload())
+      assert json_response(conn, 401)
+    end
+
+    test "o token em texto puro não fica no banco", %{token: token} do
+      source = Inventory.get_source_by_token(token)
+
+      refute source.token_hash == token
+      assert String.starts_with?(token, "avt_")
+      assert source.token_prefix == String.slice(token, 0, 8)
+    end
+  end
+
+  describe "commit em execução (git_sha)" do
+    defp current_sha(project) do
+      snapshot_id = Inventory.get_project!(project.id).current_snapshot_id
+      App.Repo.get!(App.Inventory.Snapshot, snapshot_id).git_sha
+    end
+
+    test "é guardado, em minúsculas", %{conn: conn, token: token, project: project} do
+      conn
+      |> authed(token)
+      |> post(~p"/api/ingest", valid_payload(%{"git_sha" => " ABC1234DEF "}))
+      |> json_response(201)
+
+      assert current_sha(project) == "abc1234def"
+    end
+
+    test "fora do formato é ignorado, sem rejeitar o inventário", %{
+      conn: conn,
+      token: token,
+      project: project
+    } do
+      conn
+      |> authed(token)
+      |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "não é um commit; rm -rf"}))
+      |> json_response(201)
+
+      assert current_sha(project) == nil
+    end
+
+    test "mesmo inventário com outro commit só atualiza o commit", %{
+      conn: conn,
+      token: token,
+      project: project
+    } do
+      conn
+      |> authed(token)
+      |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "1111111"}))
+      |> json_response(201)
+
+      second =
+        conn |> authed(token) |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "2222222"}))
+
+      assert json_response(second, 200)["status"] == "unchanged"
+      assert current_sha(project) == "2222222"
+    end
+
+    test "sem commit no reenvio, mantém o anterior", %{conn: conn, token: token, project: project} do
+      conn
+      |> authed(token)
+      |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "1111111"}))
+      |> json_response(201)
+
+      conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(200)
+
+      assert current_sha(project) == "1111111"
+    end
+  end
+
+  describe "limite de requisições" do
+    setup do
+      original = Application.get_env(:app, :rate_limits)
+      on_exit(fn -> Application.put_env(:app, :rate_limits, original) end)
+      :ok
+    end
+
+    test "acima do limite por token responde 429 com retry-after", %{conn: conn, token: token} do
+      Application.put_env(:app, :rate_limits, %{
+        {:ingest, :ip} => 1000,
+        {:ingest, :token} => 2
+      })
+
+      conn =
+        put_req_header(conn, "x-forwarded-for", "10.0.0.#{System.unique_integer([:positive])}")
+
+      send = fn -> conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) end
+
+      assert send.().status in [200, 201]
+      assert send.().status in [200, 201]
+      limited = send.()
+      assert json_response(limited, 429)["error"] == "rate_limited"
+      assert [retry] = get_resp_header(limited, "retry-after")
+      assert String.to_integer(retry) > 0
+    end
+
+    test "enxurrada de tokens falsos do mesmo IP é barrada antes da autenticação", %{conn: conn} do
+      Application.put_env(:app, :rate_limits, %{{:ingest, :ip} => 2, {:ingest, :token} => 1000})
+
+      conn =
+        put_req_header(conn, "x-forwarded-for", "10.1.0.#{System.unique_integer([:positive])}")
+
+      attempt = fn n -> conn |> authed("avt_falso#{n}") |> post(~p"/api/ingest", %{}) end
+
+      assert attempt.(1).status == 401
+      assert attempt.(2).status == 401
+      assert attempt.(3).status == 429
+    end
+
+    test "forjar o começo de x-forwarded-for não escapa do limite", %{conn: conn} do
+      Application.put_env(:app, :rate_limits, %{{:ingest, :ip} => 2, {:ingest, :token} => 1000})
+      real = "10.9.0.#{System.unique_integer([:positive])}"
+
+      attempt = fn n ->
+        conn
+        |> put_req_header("x-forwarded-for", "9.9.9.#{n}, #{real}")
+        |> authed("avt_falso")
+        |> post(~p"/api/ingest", %{})
+      end
+
+      assert attempt.(1).status == 401
+      assert attempt.(2).status == 401
+      assert attempt.(3).status == 429
+    end
+
+    test "IPs diferentes têm limites separados", %{conn: conn, token: token} do
+      Application.put_env(:app, :rate_limits, %{{:ingest, :ip} => 1, {:ingest, :token} => 1000})
+
+      ok = fn ip ->
+        conn
+        |> put_req_header("x-forwarded-for", ip)
+        |> authed(token)
+        |> post(~p"/api/ingest", valid_payload())
+      end
+
+      suffix = System.unique_integer([:positive])
+
+      assert ok.("10.2.0.#{suffix}").status in [200, 201]
+      assert ok.("10.3.0.#{suffix}").status in [200, 201]
+    end
+  end
+
+  describe "achados já confirmados em outras aplicações" do
+    test "uma aplicação que reporta depois já nasce sinalizada", %{conn: conn, project: project} do
+      plug = fn version ->
+        valid_payload(%{
+          "components" => [%{"ecosystem" => "hex", "name" => "plug", "version" => version}]
+        })
+      end
+
+      {:ok, _} = Inventory.record_snapshot(project, plug.("1.16.0"))
+
+      {:ok, _} =
+        App.Findings.submit(project, "claude", [
+          %{
+            advisory_id: "CVE-2026-21044",
+            package: "plug",
+            ecosystem: "hex",
+            installed_version: "1.16.0",
+            fixed_in: "1.16.2",
+            severity: "high",
+            title: "Multipart malformado"
+          }
+        ])
+
+      {other_project, other_token} = project_fixture(%{name: "acme-billing"})
+      conn |> authed(other_token) |> post(~p"/api/ingest", plug.("1.16.0")) |> json_response(201)
+
+      assert [
+               %{
+                 origin: "propagated",
+                 confidence: "exact",
+                 propagated_from: "acme-api (production)"
+               }
+             ] =
+               App.Findings.list(other_project, "open")
+    end
+  end
+
+  describe "POST /api/ingest" do
+    test "primeiro envio cria o snapshot (201)", %{conn: conn, token: token, project: project} do
+      conn = conn |> authed(token) |> post(~p"/api/ingest", valid_payload())
+
+      assert %{"status" => "new", "fingerprint" => fingerprint} = json_response(conn, 201)
+      assert byte_size(fingerprint) == 64
+
+      snapshot = project.id |> Inventory.get_project!() |> Inventory.current_snapshot()
+      assert snapshot.fingerprint == fingerprint
+      assert length(snapshot.components) == 3
+      assert Enum.find(snapshot.components, &(&1.name == "plug")).via == ["phoenix"]
+    end
+
+    test "mesmo inventário de novo não duplica (200 unchanged)", %{conn: conn, token: token} do
+      conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
+
+      conn = conn |> authed(token) |> post(~p"/api/ingest", valid_payload())
+      assert %{"status" => "unchanged"} = json_response(conn, 200)
+      assert App.Repo.aggregate(App.Inventory.Snapshot, :count) == 1
+      assert App.Repo.aggregate(App.Inventory.Component, :count) == 3
+    end
+
+    test "versão diferente gera outro snapshot", %{conn: conn, token: token} do
+      conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
+
+      changed =
+        valid_payload(%{
+          "components" => [
+            %{"ecosystem" => "hex", "name" => "phoenix", "version" => "1.8.1"}
+          ]
+        })
+
+      conn = conn |> authed(token) |> post(~p"/api/ingest", changed)
+      assert %{"status" => "new"} = json_response(conn, 201)
+      assert App.Repo.aggregate(App.Inventory.Snapshot, :count) == 2
+    end
+
+    test "a ordem dos componentes não muda o fingerprint", %{conn: conn, token: token} do
+      payload = valid_payload()
+      reversed = Map.update!(payload, "components", &Enum.reverse/1)
+
+      %{"fingerprint" => a} =
+        conn |> authed(token) |> post(~p"/api/ingest", payload) |> json_response(201)
+
+      %{"fingerprint" => b} =
+        conn |> authed(token) |> post(~p"/api/ingest", reversed) |> json_response(200)
+
+      assert a == b
+    end
+
+    test "payload inválido → 422 e nada é gravado", %{conn: conn, token: token} do
+      bad = valid_payload(%{"components" => [%{"ecosystem" => "hex", "name" => "phoenix"}]})
+
+      conn = conn |> authed(token) |> post(~p"/api/ingest", bad)
+      assert %{"errors" => %{"components" => [msg]}} = json_response(conn, 422)
+      assert msg =~ "item 1"
+      assert App.Repo.aggregate(App.Inventory.Snapshot, :count) == 0
+    end
+
+    test "sem os → 422", %{conn: conn, token: token} do
+      conn = conn |> authed(token) |> post(~p"/api/ingest", Map.delete(valid_payload(), "os"))
+      assert %{"errors" => %{"os" => _}} = json_response(conn, 422)
+    end
+
+    test "um token de uma aplicação não grava na outra", %{conn: conn, token: token} do
+      {other, other_token} = project_fixture(%{name: "acme-web", stack: "react"})
+      conn |> authed(other_token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
+
+      _ = token
+      assert Inventory.current_snapshot(Inventory.get_project!(other.id)) != nil
+      assert App.Repo.aggregate(App.Inventory.Snapshot, :count) == 1
+    end
+  end
+
+  describe "ambiente vindo da lib (um token, vários ambientes)" do
+    defp project_in(token, env) do
+      source = Inventory.get_source_by_token(token)
+      App.Repo.get_by(App.Inventory.Project, source_id: source.id, environment: env)
+    end
+
+    test "sem environment no payload cai em production", %{conn: conn, token: token} do
+      conn = conn |> authed(token) |> post(~p"/api/ingest", valid_payload())
+      assert %{"environment" => "production"} = json_response(conn, 201)
+    end
+
+    test "o mesmo token cria um ambiente para cada environment que a lib informa", %{
+      conn: conn,
+      token: token
+    } do
+      for env <- ~w(dev staging) do
+        conn =
+          conn |> authed(token) |> post(~p"/api/ingest", valid_payload(%{"environment" => env}))
+
+        assert %{"status" => "new", "environment" => ^env} = json_response(conn, 201)
+      end
+
+      assert project_in(token, "dev")
+      assert project_in(token, "staging")
+      # o de produção já existia (criado pelo fixture) e não recebeu nada
+      assert project_in(token, "production").current_snapshot_id == nil
+    end
+
+    test "cada ambiente guarda o seu inventário, sem misturar", %{conn: conn, token: token} do
+      dev = valid_payload(%{"environment" => "dev"})
+
+      prod =
+        valid_payload(%{
+          "environment" => "production",
+          "components" => [%{"ecosystem" => "hex", "name" => "phoenix", "version" => "1.8.1"}]
+        })
+
+      conn |> authed(token) |> post(~p"/api/ingest", dev) |> json_response(201)
+      conn |> authed(token) |> post(~p"/api/ingest", prod) |> json_response(201)
+
+      dev_snapshot = token |> project_in("dev") |> Inventory.current_snapshot()
+      prod_snapshot = token |> project_in("production") |> Inventory.current_snapshot()
+
+      assert length(dev_snapshot.components) == 3
+      assert Enum.map(prod_snapshot.components, & &1.version) == ["1.8.1"]
+    end
+
+    test "o nome do ambiente é normalizado", %{conn: conn, token: token} do
+      conn =
+        conn
+        |> authed(token)
+        |> post(~p"/api/ingest", valid_payload(%{"environment" => "  Staging "}))
+
+      assert %{"environment" => "staging"} = json_response(conn, 201)
+    end
+
+    test "ambiente inválido é recusado, não vira production", %{conn: conn, token: token} do
+      for bad <- ["", "com espaço", "UPPER/slash", String.duplicate("a", 51), 123] do
+        conn =
+          conn |> authed(token) |> post(~p"/api/ingest", valid_payload(%{"environment" => bad}))
+
+        assert %{"errors" => %{"environment" => _}} = json_response(conn, 422),
+               "deveria recusar #{inspect(bad)}"
+      end
+    end
+
+    test "limite de ambientes por aplicação", %{conn: conn, token: token} do
+      post_env = fn env ->
+        conn |> authed(token) |> post(~p"/api/ingest", valid_payload(%{"environment" => env}))
+      end
+
+      # production já existe (criado pelo fixture); mais 9 completam os 10
+      for n <- 1..9, do: json_response(post_env.("env#{n}"), 201)
+
+      assert %{"errors" => %{"environment" => [msg]}} = json_response(post_env.("env10"), 422)
+      assert msg =~ "máximo"
+
+      # um ambiente que já existe continua aceitando envio
+      assert %{"status" => "unchanged"} = json_response(post_env.("env1"), 200)
+    end
+
+    test "heartbeat é por ambiente; ambiente desconhecido pede o inventário", %{
+      conn: conn,
+      token: token
+    } do
+      %{"fingerprint" => fp} =
+        conn
+        |> authed(token)
+        |> post(~p"/api/ingest", valid_payload(%{"environment" => "dev"}))
+        |> json_response(201)
+
+      ok =
+        conn
+        |> authed(token)
+        |> post(~p"/api/heartbeat", %{"fingerprint" => fp, "environment" => "dev"})
+
+      assert %{"resend" => false} = json_response(ok, 200)
+
+      # o mesmo fingerprint, mas em outro ambiente que o servidor não conhece
+      other =
+        conn
+        |> authed(token)
+        |> post(~p"/api/heartbeat", %{"fingerprint" => fp, "environment" => "staging"})
+
+      assert %{"resend" => true} = json_response(other, 200)
+      refute project_in(token, "staging")
+    end
+  end
+
+  describe "POST /api/heartbeat" do
+    test "fingerprint conhecido → ok", %{conn: conn, token: token} do
+      %{"fingerprint" => fp} =
+        conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
+
+      conn = conn |> authed(token) |> post(~p"/api/heartbeat", %{"fingerprint" => fp})
+      assert %{"status" => "ok", "resend" => false} = json_response(conn, 200)
+    end
+
+    test "fingerprint desconhecido → pede reenvio", %{conn: conn, token: token} do
+      conn = conn |> authed(token) |> post(~p"/api/heartbeat", %{"fingerprint" => "abc"})
+      assert %{"resend" => true} = json_response(conn, 200)
+    end
+
+    test "heartbeat atualiza last_seen_at", %{conn: conn, token: token, project: project} do
+      assert Inventory.get_project!(project.id).last_seen_at == nil
+      conn |> authed(token) |> post(~p"/api/heartbeat", %{"fingerprint" => "abc"})
+      assert Inventory.get_project!(project.id).last_seen_at != nil
+    end
+  end
+end
