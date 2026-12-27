@@ -78,7 +78,7 @@ claude mcp add --transport http app-vision https://SEU-ENDERECO/mcp
 # depois, dentro do Claude Code: /mcp → app-vision → Authenticate
 ```
 
-O acesso nasce **somente leitura** (há uma caixa para liberar gravação), aparece em **Tokens** como
+O acesso pode **gravar** soluções e achados (desmarque a caixa para somente leitura), aparece em **Tokens** como
 `Nome do cliente (OAuth)` e é revogado lá. O token vale 1 h e se renova sozinho por até 30 dias sem uso.
 O token manual (`avm_…`) continua funcionando.
 

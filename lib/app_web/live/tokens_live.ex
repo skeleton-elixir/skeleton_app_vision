@@ -252,70 +252,79 @@ defmodule AppWeb.TokensLive do
         </p>
 
         <%!-- Token recém-criado: aparece uma vez --%>
-        <section
+        <%!-- A dialog, so the token shows up wherever the person clicked. It only closes on the button. --%>
+        <div
           :if={@revealed}
-          id="revealed-token"
-          aria-labelledby="revealed-title"
-          class="mt-8 rounded-3xl bg-v-ink p-6 text-v-paper"
+          id="revealed-overlay"
+          class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/60 p-4"
         >
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 id="revealed-title" class="text-xl font-semibold">
-                {if @revealed.rotated?, do: "Novo token de", else: "Token criado para"} {@revealed.name}
-              </h2>
-              <p class="mt-1 max-w-[60ch] text-sm leading-relaxed opacity-75">
-                <strong class="font-semibold">Copie agora: ele não será mostrado de novo.</strong>
-                <span :if={@revealed.rotated?}>O token antigo já parou de valer; atualize as libs.</span>
-              </p>
+          <section
+            id="revealed-token"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revealed-title"
+            class="max-h-[90dvh] w-full max-w-[760px] overflow-y-auto rounded-3xl bg-v-ink p-6 text-v-paper"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 id="revealed-title" class="text-xl font-semibold">
+                  {if @revealed.rotated?, do: "Novo token de", else: "Token criado para"} {@revealed.name}
+                </h2>
+                <p class="mt-1 max-w-[60ch] text-sm leading-relaxed opacity-75">
+                  <strong class="font-semibold">Copie agora: ele não será mostrado de novo.</strong>
+                  <span :if={@revealed.rotated?}>O token antigo já parou de valer; atualize as libs.</span>
+                </p>
+              </div>
+              <button
+                id="dismiss-token"
+                type="button"
+                phx-click="dismiss_token"
+                class="rounded-full border border-white/30 px-4 py-1.5 text-sm transition-colors duration-200 hover:bg-white/10"
+              >
+                Já guardei
+              </button>
             </div>
-            <button
-              id="dismiss-token"
-              type="button"
-              phx-click="dismiss_token"
-              class="rounded-full border border-white/30 px-4 py-1.5 text-sm transition-colors duration-200 hover:bg-white/10"
-            >
-              Já guardei
-            </button>
-          </div>
 
-          <div class="mt-5 flex items-stretch gap-2">
-            <code
-              id="revealed-token-value"
-              class="min-w-0 flex-1 select-all break-all rounded-xl bg-white/10 px-4 py-3 font-mono text-[15px]"
-            >
-              {@revealed.token}
-            </code>
-            <button
-              id={"copy-token-#{String.slice(@revealed.token, 0, 8)}"}
-              type="button"
-              phx-hook=".CopyButton"
-              phx-update="ignore"
-              data-copy={@revealed.token}
-              class="shrink-0 rounded-xl bg-v-paper px-5 text-sm font-semibold text-v-ink transition-opacity duration-200 hover:opacity-90"
-            >
-              <span data-label>Copiar</span>
-            </button>
-          </div>
-
-          <dl class="mt-6 space-y-4">
-            <div :for={{{label, text}, i} <- Enum.with_index(snippets(@revealed))}>
-              <dt class="text-xs font-semibold uppercase tracking-wider opacity-60">{label}</dt>
-              <dd class="mt-1.5 flex items-stretch gap-2">
-                <pre class="v-scroll min-w-0 flex-1 select-all overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-white/10 px-4 py-3 font-mono text-[13px] leading-relaxed">{text}</pre>
-                <button
-                  id={"copy-snippet-#{String.slice(@revealed.token, 0, 8)}-#{i}"}
-                  type="button"
-                  phx-hook=".CopyButton"
-                  phx-update="ignore"
-                  data-copy={text}
-                  class="shrink-0 self-start rounded-xl border border-white/30 px-4 py-2.5 text-sm transition-colors duration-200 hover:bg-white/10"
-                >
-                  <span data-label>Copiar</span>
-                </button>
-              </dd>
+            <div class="mt-5 flex items-stretch gap-2">
+              <code
+                id="revealed-token-value"
+                class="min-w-0 flex-1 select-all break-all rounded-xl bg-white/10 px-4 py-3 font-mono text-[15px]"
+              >
+                {@revealed.token}
+              </code>
+              <button
+                id={"copy-token-#{String.slice(@revealed.token, 0, 8)}"}
+                type="button"
+                phx-hook=".CopyButton"
+                phx-update="ignore"
+                phx-mounted={JS.focus()}
+                data-copy={@revealed.token}
+                class="shrink-0 rounded-xl bg-v-paper px-5 text-sm font-semibold text-v-ink transition-opacity duration-200 hover:opacity-90"
+              >
+                <span data-label>Copiar</span>
+              </button>
             </div>
-          </dl>
-        </section>
+
+            <dl class="mt-6 space-y-4">
+              <div :for={{{label, text}, i} <- Enum.with_index(snippets(@revealed))}>
+                <dt class="text-xs font-semibold uppercase tracking-wider opacity-60">{label}</dt>
+                <dd class="mt-1.5 flex items-stretch gap-2">
+                  <pre class="v-scroll min-w-0 flex-1 select-all overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-white/10 px-4 py-3 font-mono text-[13px] leading-relaxed">{text}</pre>
+                  <button
+                    id={"copy-snippet-#{String.slice(@revealed.token, 0, 8)}-#{i}"}
+                    type="button"
+                    phx-hook=".CopyButton"
+                    phx-update="ignore"
+                    data-copy={text}
+                    class="shrink-0 self-start rounded-xl border border-white/30 px-4 py-2.5 text-sm transition-colors duration-200 hover:bg-white/10"
+                  >
+                    <span data-label>Copiar</span>
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
 
         <%!-- Aplicações --%>
         <section id="sources-panel" aria-labelledby="sources-title" class="v-card mt-8 p-6">

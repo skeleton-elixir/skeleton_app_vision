@@ -14,7 +14,7 @@ defmodule App.SkillsTest do
                Enum.find(Skills.list(), &(&1["frontmatter"]["name"] == @skill))
 
       assert fm["description"] =~ "vulnerabilidades"
-      assert fm["metadata"] == %{"version" => "0.2.0"}
+      assert fm["metadata"] == %{"version" => "0.3.0"}
     end
 
     test "lista todos os arquivos com digest e tamanho corretos" do

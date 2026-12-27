@@ -70,6 +70,17 @@ defmodule AppWeb.SettingsLive do
     {:noreply, socket |> load() |> put_flash(:info, "Webhook removido. Os avisos pararam.")}
   end
 
+  def handle_event("save_history", %{"history" => %{"days" => days}}, socket) do
+    case Integer.parse(String.trim(days)) do
+      {n, ""} when n in 1..365 ->
+        Settings.put("history_days", n)
+        {:noreply, socket |> load() |> put_flash(:info, gettext("Settings saved."))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Enter from 1 to 365 days."))}
+    end
+  end
+
   # ── dados ────────────────────────────────────────────────────────────────
 
   defp load(socket) do
@@ -78,6 +89,10 @@ defmodule AppWeb.SettingsLive do
     socket
     |> assign(:masked_url, Settings.mask(url))
     |> assign(:url_source, Settings.webhook_source())
+    |> assign(
+      :history_form,
+      to_form(%{"days" => to_string(Settings.history_days())}, as: :history)
+    )
     |> assign(
       :form,
       to_form(
@@ -295,6 +310,37 @@ defmodule AppWeb.SettingsLive do
               A URL guarda o segredo do canal: depois de salva, aparece só mascarada nesta tela.
             </p>
           </details>
+        </section>
+
+        <section id="history-panel" class="v-card mt-6 max-w-[760px] p-6">
+          <h2 class="text-xl font-semibold">{gettext("History")}</h2>
+          <p class="mt-1 max-w-[62ch] text-sm leading-relaxed text-v-muted">
+            {gettext("For how long to keep how each environment was before every change.")}
+          </p>
+          <.form
+            for={@history_form}
+            id="history-settings"
+            phx-submit="save_history"
+            class="mt-4 flex flex-wrap items-end gap-3"
+          >
+            <div class="w-40">
+              <.input
+                field={@history_form[:days]}
+                type="number"
+                label={gettext("Days")}
+                min="1"
+                max="365"
+                class={field_class()}
+                error_class={field_error_class()}
+              />
+            </div>
+            <button
+              type="submit"
+              class="mb-2 rounded-xl bg-v-ink px-5 py-2.5 text-[15px] font-semibold text-v-paper"
+            >
+              {gettext("Save")}
+            </button>
+          </.form>
         </section>
       </main>
     </Layouts.app>

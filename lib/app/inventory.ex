@@ -5,7 +5,7 @@ defmodule App.Inventory do
   """
   import Ecto.Query
 
-  alias App.Inventory.{Component, Fingerprint, Payload, Project, Snapshot, Source}
+  alias App.Inventory.{Component, Fingerprint, History, Payload, Project, Snapshot, Source}
   alias App.Repo
 
   @token_prefix "avt_"
@@ -178,30 +178,6 @@ defmodule App.Inventory do
     end
   end
 
-  @doc """
-  Apaga os snapshots antigos de um ambiente, mantendo os `keep` mais recentes e sempre o atual. Os
-  componentes saem junto (cascata). Sem isso o histórico só cresce.
-  """
-  def prune_snapshots(%Project{} = project, keep \\ nil) do
-    keep = keep || Application.get_env(:app, :snapshots_keep) || 20
-
-    # O atual sempre fica; os demais vagas (keep - 1) vão para os mais recentes.
-    current = project.current_snapshot_id || Ecto.UUID.generate()
-
-    stale =
-      Snapshot
-      |> where([s], s.project_id == ^project.id and s.id != ^current)
-      |> order_by([s], desc: s.inserted_at, desc: s.id)
-      |> select([s], s.id)
-      |> Repo.all()
-      |> Enum.drop(max(keep - 1, 0))
-
-    case stale do
-      [] -> 0
-      ids -> ids |> then(&Repo.delete_all(from s in Snapshot, where: s.id in ^&1)) |> elem(0)
-    end
-  end
-
   defp do_record(project, payload) do
     fingerprint = Fingerprint.compute(payload)
     now = DateTime.utc_now() |> DateTime.truncate(:second)
@@ -213,7 +189,12 @@ defmodule App.Inventory do
           existing -> {touch_snapshot(existing, payload, now), :unchanged}
         end
 
-      project
+      # Read again: the struct received may be from before an earlier report.
+      previous_id = Repo.get!(Project, project.id).current_snapshot_id
+      History.record(project, snapshot.id, previous_id, now)
+
+      Project
+      |> Repo.get!(project.id)
       |> Ecto.Changeset.change(
         current_snapshot_id: snapshot.id,
         last_seen_at: now,
@@ -224,7 +205,7 @@ defmodule App.Inventory do
       {snapshot, status}
     end)
     |> tap(fn
-      {:ok, {snapshot, :new}} -> prune_snapshots(%{project | current_snapshot_id: snapshot.id})
+      {:ok, _} -> History.prune(project)
       _ -> :ok
     end)
   end

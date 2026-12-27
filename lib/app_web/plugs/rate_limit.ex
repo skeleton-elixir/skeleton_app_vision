@@ -37,6 +37,7 @@ defmodule AppWeb.Plugs.RateLimit do
   defp default(:mcp, :ip), do: 600
   defp default(:mcp, :token), do: 300
   defp default(:oauth, :ip), do: 60
+  defp default(:login, :ip), do: 10
 
   defp identity(conn, :token) do
     conn |> get_req_header("authorization") |> List.first() |> to_string() |> hash()

@@ -55,5 +55,6 @@ config :app, :rate_limits, %{
   {:ingest, :token} => 100_000,
   {:mcp, :ip} => 100_000,
   {:mcp, :token} => 100_000,
-  {:oauth, :ip} => 100_000
+  {:oauth, :ip} => 100_000,
+  {:login, :ip} => 100_000
 }

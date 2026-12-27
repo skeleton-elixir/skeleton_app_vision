@@ -699,15 +699,36 @@ defmodule AppWeb.InventoryLive do
             class="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start"
             aria-label="Avisos e relatório do agente"
           >
+            <div
+              :if={@selected.findings != []}
+              id="agent-report"
+              class="rounded-3xl bg-v-ink p-6 text-v-paper"
+            >
+              <p class="text-xs font-semibold uppercase tracking-wider opacity-60">
+                Relatório do agente · via MCP
+              </p>
+              <ul class="mt-4 space-y-6">
+                <li :for={f <- @selected.findings}>
+                  <p class="text-xs opacity-60">{f.agent}</p>
+                  <p class="mt-1 text-xl font-semibold leading-snug">{f.title}</p>
+                  <p class="mt-2 text-[15px] leading-relaxed opacity-80">{f.detail}</p>
+                  <p class="v-scroll mt-3 overflow-x-auto rounded-xl bg-white/10 px-3 py-2 font-mono text-xs">
+                    {f.command}
+                  </p>
+                </li>
+              </ul>
+            </div>
+
             <div id="cves-panel" class="v-card p-6">
               <.panel_title color={@lc}>
-                Avisos de serviço <span class="font-mono text-v-muted">{length(@selected.cves)}</span>
+                {gettext("Vulnerabilities")}
+                <span class="font-mono text-v-muted">{length(@selected.cves)}</span>
               </.panel_title>
               <ul class="mt-5 divide-y divide-v-hair">
                 <li
-                  :for={cve <- sort_cves(@selected.cves)}
+                  :for={{cve, i} <- Enum.with_index(sort_cves(@selected.cves))}
                   id={"cve-#{cve.id}"}
-                  class="py-4 first:pt-0"
+                  class={["py-4 first:pt-0", i >= 3 && "cve-extra hidden"]}
                 >
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class={[
@@ -747,6 +768,21 @@ defmodule AppWeb.InventoryLive do
                   </p>
                 </li>
               </ul>
+              <button
+                :if={length(@selected.cves) > 3}
+                type="button"
+                id={"cves-toggle-#{List.first(@selected.cves).id}"}
+                phx-click={
+                  JS.toggle_class("hidden", to: "#cves-panel .cve-extra")
+                  |> JS.toggle_class("hidden", to: "#cves-panel .cve-toggle-label")
+                }
+                class="mt-4 w-full rounded-full border border-v-hair px-4 py-2 text-sm hover:border-v-ink"
+              >
+                <span class="cve-toggle-label">
+                  {gettext("Show %{count} more", count: length(@selected.cves) - 3)}
+                </span>
+                <span class="cve-toggle-label hidden">{gettext("Show less")}</span>
+              </button>
               <p
                 :if={@selected.cves == []}
                 id="cves-empty"
@@ -755,22 +791,6 @@ defmodule AppWeb.InventoryLive do
                 <.icon name="hero-shield-check" class="size-5 text-v-ok" />
                 Serviço normal: nenhuma vulnerabilidade conhecida nesta linha.
               </p>
-            </div>
-
-            <div id="agent-report" class="rounded-3xl bg-v-ink p-6 text-v-paper">
-              <p class="text-xs font-semibold uppercase tracking-wider opacity-60">
-                Relatório do agente · via MCP
-              </p>
-              <ul class="mt-4 space-y-6">
-                <li :for={f <- @selected.findings}>
-                  <p class="text-xs opacity-60">{f.agent}</p>
-                  <p class="mt-1 text-xl font-semibold leading-snug">{f.title}</p>
-                  <p class="mt-2 text-[15px] leading-relaxed opacity-80">{f.detail}</p>
-                  <p class="v-scroll mt-3 overflow-x-auto rounded-xl bg-white/10 px-3 py-2 font-mono text-xs">
-                    {f.command}
-                  </p>
-                </li>
-              </ul>
             </div>
           </section>
         </div>

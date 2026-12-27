@@ -24,8 +24,8 @@ defmodule AppWeb.OAuthHTML do
           <input :for={{key, value} <- @params} type="hidden" name={key} value={value} />
 
           <label class="mt-5 flex items-start gap-3 text-sm">
-            <input type="checkbox" name="write" value="true" class="mt-1" />
-            <span>Permitir também gravar e descartar achados (desmarcado = somente leitura)</span>
+            <input type="checkbox" name="write" value="true" checked class="mt-1" />
+            <span>Permitir gravar soluções e achados, e descartá-los (desmarque para somente leitura)</span>
           </label>
 
           <div class="mt-6 flex gap-3">

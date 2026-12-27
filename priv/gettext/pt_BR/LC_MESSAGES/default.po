@@ -1,0 +1,115 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Sign in"
+msgstr "Entrar"
+
+msgid "Sign out"
+msgstr "Sair"
+
+msgid "User"
+msgstr "Usuário"
+
+msgid "Password"
+msgstr "Senha"
+
+msgid "Wrong user or password."
+msgstr "Usuário ou senha incorretos."
+
+msgid "History"
+msgstr "Histórico"
+
+msgid "What changed on each report. Kept for %{days} days; adjust it in Settings."
+msgstr "O que mudou em cada envio. Guardado por %{days} dias; ajuste em Configurações."
+
+msgid "No changes in this period."
+msgstr "Nenhuma mudança neste período."
+
+msgid "First report."
+msgstr "Primeiro envio."
+
+msgid "Updated"
+msgstr "Atualizados"
+
+msgid "Added"
+msgstr "Adicionados"
+
+msgid "Removed"
+msgstr "Removidos"
+
+msgid "See how it was before"
+msgstr "Ver como estava antes"
+
+msgid "Critical"
+msgstr "Crítica"
+
+msgid "High"
+msgstr "Alta"
+
+msgid "Medium"
+msgstr "Média"
+
+msgid "Low"
+msgstr "Baixa"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Open"
+msgstr "Abertos"
+
+msgid "Resolved"
+msgstr "Resolvidos"
+
+msgid "Dismissed"
+msgstr "Descartados"
+
+msgid "Save as PDF"
+msgstr "Salvar em PDF"
+
+msgid "Security findings"
+msgstr "Problemas de segurança"
+
+msgid "All applications"
+msgstr "Todas as aplicações"
+
+msgid "No findings."
+msgstr "Nenhum achado."
+
+msgid "Version"
+msgstr "Versão"
+
+msgid "Fixed in"
+msgstr "Corrigido em"
+
+msgid "Solution (written by AI, review before running)"
+msgstr "Solução (escrita por IA, confira antes de rodar)"
+
+msgid "Settings saved."
+msgstr "Configurações salvas."
+
+msgid "Enter from 1 to 365 days."
+msgstr "Informe de 1 a 365 dias."
+
+msgid "For how long to keep how each environment was before every change."
+msgstr "Por quanto tempo guardar como cada ambiente estava antes de cada mudança."
+
+msgid "Days"
+msgstr "Dias"
+
+msgid "Save"
+msgstr "Salvar"
+
+msgid "Export PDF"
+msgstr "Exportar PDF"
+
+msgid "Vulnerabilities"
+msgstr "Vulnerabilidades"
+
+msgid "Show %{count} more"
+msgstr "Ver mais %{count}"
+
+msgid "Show less"
+msgstr "Ver menos"

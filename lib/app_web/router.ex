@@ -10,9 +10,14 @@ defmodule AppWeb.Router do
     plug :put_secure_browser_headers
   end
 
-  # O painel mostra o inventário de todas as aplicações: exige login.
+  # The panel shows the inventory of every application: it requires login.
   pipeline :panel do
     plug AppWeb.Plugs.PanelAuth
+  end
+
+  # Slows down password guessing.
+  pipeline :login_limit do
+    plug AppWeb.Plugs.RateLimit, scope: :login, by: :ip
   end
 
   pipeline :api do
@@ -43,7 +48,20 @@ defmodule AppWeb.Router do
     post "/oauth/token", OAuthController, :token
   end
 
-  # A tela de autorização exige a senha do painel.
+  scope "/", AppWeb do
+    pipe_through :browser
+
+    get "/login", SessionController, :new
+    delete "/logout", SessionController, :delete
+  end
+
+  scope "/", AppWeb do
+    pipe_through [:login_limit, :browser]
+
+    post "/login", SessionController, :create
+  end
+
+  # The authorization page requires the panel login.
   scope "/oauth", AppWeb do
     pipe_through [:browser, :panel]
 
@@ -59,10 +77,15 @@ defmodule AppWeb.Router do
   scope "/", AppWeb do
     pipe_through [:browser, :panel]
 
-    live "/", InventoryLive
-    live "/findings", FindingsLive
-    live "/tokens", TokensLive
-    live "/settings", SettingsLive
+    get "/findings/report", ReportController, :findings
+
+    live_session :panel, on_mount: AppWeb.PanelSession do
+      live "/", InventoryLive
+      live "/findings", FindingsLive
+      live "/history", HistoryLive
+      live "/tokens", TokensLive
+      live "/settings", SettingsLive
+    end
   end
 
   # Endpoint MCP (agentes externos, somente leitura). Sem `:accepts`: o transporte

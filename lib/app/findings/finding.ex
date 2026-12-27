@@ -26,6 +26,9 @@ defmodule App.Findings.Finding do
     field :title, :string
     field :detail, :string
     field :recommendation, :string
+    field :solution, :string
+    field :solution_by, :string
+    field :solution_at, :utc_datetime
     field :reachability, :string
     field :evidence, :string
     field :status, :string, default: "open"

@@ -7,6 +7,9 @@
 # General application configuration
 import Config
 
+# UI strings are written in English; the panel is shown in Brazilian Portuguese.
+config :app, AppWeb.Gettext, default_locale: "pt_BR"
+
 config :app,
   ecto_repos: [App.Repo],
   generators: [timestamp_type: :utc_datetime]

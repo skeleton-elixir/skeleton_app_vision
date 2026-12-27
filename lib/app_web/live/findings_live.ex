@@ -127,6 +127,15 @@ defmodule AppWeb.FindingsLive do
               </.link>
             </nav>
 
+            <.link
+              href={~p"/findings/report?#{[status: @status, app: @project_id || ""]}"}
+              target="_blank"
+              id="export-pdf"
+              class="ml-auto rounded-full border border-v-hair px-4 py-1.5 text-sm hover:border-v-ink"
+            >
+              {gettext("Export PDF")}
+            </.link>
+
             <.form for={@filter_form} id="filter-form" phx-change="filter" class="w-full sm:w-72">
               <.input
                 field={@filter_form[:app]}
@@ -180,6 +189,18 @@ defmodule AppWeb.FindingsLive do
                 </span>
                 <span>Reportado {ago(f.first_reported_at)}</span>
               </p>
+
+              <div
+                :if={f.solution}
+                id={"#{dom_id}-solution"}
+                class="mt-3 rounded-xl bg-v-sunk px-4 py-3 text-sm"
+              >
+                <p class="font-semibold">
+                  Solução registrada por {f.solution_by}
+                  <span class="font-normal text-v-muted">· escrita por IA, confira antes de rodar</span>
+                </p>
+                <p class="mt-1 max-w-[70ch] whitespace-pre-wrap">{f.solution}</p>
+              </div>
 
               <details :if={f.how_to_fix} id={"#{dom_id}-fix"} class="mt-3 text-sm">
                 <summary class="cursor-pointer font-semibold">Como resolver</summary>

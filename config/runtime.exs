@@ -62,7 +62,7 @@ if config_env() == :prod do
     busy_timeout: 5_000,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "5")
 
-  # Login do painel (Basic Auth). Obrigatório em produção: o painel mostra o inventário.
+  # Panel login. Required in production: the panel shows the inventory.
   config :app, :panel_auth,
     username:
       System.get_env("PANEL_USER") ||
@@ -147,4 +147,11 @@ if config_env() == :prod do
   #     config :swoosh, :api_client, Swoosh.ApiClient.Req
   #
   # See https://swoosh.hexdocs.pm/Swoosh.html#module-installation for details.
+end
+
+# In dev the panel is open unless both variables are set (handy to try the login page).
+if (config_env() == :dev and System.get_env("PANEL_USER")) && System.get_env("PANEL_PASSWORD") do
+  config :app, :panel_auth,
+    username: System.get_env("PANEL_USER"),
+    password: System.get_env("PANEL_PASSWORD")
 end

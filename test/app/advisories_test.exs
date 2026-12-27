@@ -136,6 +136,51 @@ defmodule App.AdvisoriesTest do
     assert [] = Findings.list(project, "open")
   end
 
+  test "solução gravada por IA sobrevive ao cruzamento e vale para as outras aplicações" do
+    stub_osv(%{"plug" => [@hex]})
+    first = project([component("hex", "plug", "1.16.0")])
+    {:ok, _} = Advisories.check(first)
+    [finding] = Findings.list(first, "open")
+    {:ok, _, 1} = Findings.save_solution(finding, "Claude", "Atualize o plug e rode os testes.")
+
+    {:ok, _} =
+      Findings.submit(first, "Claude", [
+        %{
+          package: "plug",
+          ecosystem: "hex",
+          installed_version: "1.16.0",
+          severity: "high",
+          title: "Falha no plug",
+          advisory_id: "CVE-2026-0001",
+          reachability: "reachable"
+        }
+      ])
+
+    {:ok, _} = Advisories.check(first)
+
+    assert [
+             %{
+               origin: "osv",
+               reachability: "reachable",
+               solution_by: "Claude",
+               fixed_in: "1.16.2"
+             }
+           ] =
+             Findings.list(first, "open")
+
+    {other, _} = project_fixture(%{name: "outra"})
+    source = App.Repo.get!(App.Inventory.Source, other.source_id)
+
+    {:ok, other, _} =
+      App.Inventory.ingest(source, %{
+        "os" => %{"name" => "Linux"},
+        "components" => [component("hex", "plug", "1.16.0")]
+      })
+
+    {:ok, _} = Advisories.check(other)
+    assert [%{solution: "Atualize o plug" <> _}] = Findings.list(other, "open")
+  end
+
   test "Erlang/OTP: a versão corrigida vem do ramo instalado" do
     ssh = %{
       "id" => "CVE-2026-0009",

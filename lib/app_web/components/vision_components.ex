@@ -1,10 +1,11 @@
 defmodule AppWeb.VisionComponents do
   @moduledoc "Peças de interface compartilhadas pelas páginas do skeleton-app-vision."
   use Phoenix.Component
+  use Gettext, backend: AppWeb.Gettext
 
   import AppWeb.CoreComponents, only: [icon: 1]
 
-  attr :active, :atom, required: true, values: [:map, :findings, :tokens, :settings]
+  attr :active, :atom, required: true, values: [:map, :findings, :history, :tokens, :settings]
   slot :aside, doc: "conteúdo à direita do cabeçalho"
 
   def site_header(assigns) do
@@ -63,6 +64,20 @@ defmodule AppWeb.VisionComponents do
           Achados
         </.link>
         <.link
+          navigate="/history"
+          id="nav-history"
+          aria-current={if(@active == :history, do: "page")}
+          class={[
+            "rounded-full px-3.5 py-1.5 transition-colors duration-200",
+            if(@active == :history,
+              do: "bg-v-ink text-v-paper",
+              else: "text-v-muted hover:bg-v-sunk hover:text-v-ink"
+            )
+          ]}
+        >
+          {gettext("History")}
+        </.link>
+        <.link
           navigate="/tokens"
           id="nav-tokens"
           aria-current={if(@active == :tokens, do: "page")}
@@ -95,6 +110,15 @@ defmodule AppWeb.VisionComponents do
           ]}
         >
           <.icon name="hero-cog-6-tooth" class="size-5" />
+        </.link>
+        <.link
+          :if={AppWeb.PanelSession.enabled?()}
+          href="/logout"
+          method="delete"
+          id="nav-logout"
+          class="text-sm text-v-muted hover:text-v-ink"
+        >
+          {gettext("Sign out")}
         </.link>
       </div>
     </header>

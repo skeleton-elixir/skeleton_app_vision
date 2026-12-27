@@ -413,11 +413,10 @@ defmodule AppWeb.TokensLiveTest do
     Application.put_env(:app, :panel_auth, username: "admin", password: "segredo")
     on_exit(fn -> Application.delete_env(:app, :panel_auth) end)
 
-    assert conn |> get(~p"/tokens") |> response(401)
+    assert conn |> get(~p"/tokens") |> redirected_to() == "/login"
 
-    authed =
-      put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("admin", "segredo"))
-
+    authed = post(conn, ~p"/login", %{"username" => "admin", "password" => "segredo"})
+    assert redirected_to(authed) == "/"
     assert authed |> get(~p"/tokens") |> html_response(200) =~ "Tokens de acesso"
   end
 end

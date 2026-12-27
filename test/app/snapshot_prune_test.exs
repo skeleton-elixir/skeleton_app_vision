@@ -3,9 +3,8 @@ defmodule App.SnapshotPruneTest do
 
   import App.InventoryFixtures
 
-  alias App.Inventory
-  alias App.Inventory.{Component, Snapshot}
-  alias App.Repo
+  alias App.{Inventory, Repo, Settings}
+  alias App.Inventory.{Change, Component, History, Snapshot}
 
   defp payload(version) do
     valid_payload(%{
@@ -13,52 +12,70 @@ defmodule App.SnapshotPruneTest do
     })
   end
 
-  defp snapshot_count(project),
-    do: Repo.aggregate(from(s in Snapshot, where: s.project_id == ^project.id), :count)
+  defp report(project, version) do
+    {:ok, _} = Inventory.record_snapshot(Inventory.get_project!(project.id), payload(version))
+  end
+
+  # Moves the history into the past, as if it had happened `days` ago.
+  defp age(days) do
+    at = DateTime.utc_now() |> DateTime.add(-days, :day) |> DateTime.truncate(:second)
+    Repo.update_all(Change, set: [changed_at: at])
+  end
+
+  defp versions(project) do
+    ids = Repo.all(from s in Snapshot, where: s.project_id == ^project.id, select: s.id)
+
+    Repo.all(
+      from c in Component,
+        where: c.snapshot_id in ^ids,
+        order_by: c.version,
+        select: c.version
+    )
+  end
 
   setup do
-    Application.put_env(:app, :snapshots_keep, 3)
-    on_exit(fn -> Application.delete_env(:app, :snapshots_keep) end)
-
     {project, _} = project_fixture()
     %{project: project}
   end
 
-  test "mantém só os mais recentes e sempre o atual", %{project: project} do
-    for v <- ~w(1.0.0 1.0.1 1.0.2 1.0.3 1.0.4 1.0.5) do
-      {:ok, _} = Inventory.record_snapshot(project, payload(v))
-    end
+  test "keeps every previous state inside the period", %{project: project} do
+    for v <- ~w(1.0.0 1.0.1 1.0.2), do: report(project, v)
 
-    assert snapshot_count(project) == 3
-    current = Inventory.get_project!(project.id)
-    assert Repo.get!(Snapshot, current.current_snapshot_id)
+    assert versions(project) == ~w(1.0.0 1.0.1 1.0.2)
+
+    assert [%{diff: %{changed: [{{"hex", "plug"}, "1.0.1", "1.0.2"}]}}, _, %{diff: nil}] =
+             History.list(project.id)
   end
 
-  test "os componentes dos snapshots apagados saem junto", %{project: project} do
-    for v <- ~w(1.0.0 1.0.1 1.0.2 1.0.3 1.0.4) do
-      {:ok, _} = Inventory.record_snapshot(project, payload(v))
-    end
+  test "going back to an earlier version is recorded too", %{project: project} do
+    for v <- ~w(1.0.0 1.0.1 1.0.0), do: report(project, v)
 
-    snapshot_ids = Repo.all(from s in Snapshot, where: s.project_id == ^project.id, select: s.id)
-    assert Repo.aggregate(Component, :count) == length(snapshot_ids)
+    assert length(History.list(project.id)) == 3
+    assert versions(project) == ~w(1.0.0 1.0.1)
   end
 
-  test "voltar a uma versão já apagada cria o snapshot de novo, sem erro", %{project: project} do
-    for v <- ~w(1.0.0 1.0.1 1.0.2 1.0.3 1.0.0) do
-      assert {:ok, _} = Inventory.record_snapshot(project, payload(v))
-    end
+  test "reporting the same inventory again records nothing", %{project: project} do
+    for v <- ~w(1.0.0 1.0.0), do: report(project, v)
 
-    assert snapshot_count(project) == 3
+    assert length(History.list(project.id)) == 1
   end
 
-  test "outro ambiente não é afetado", %{project: project} do
-    other = environment_fixture(project, "staging")
-    {:ok, _} = Inventory.record_snapshot(other, payload("9.9.9"))
+  test "expires after one month by default", %{project: project} do
+    for v <- ~w(1.0.0 1.0.1), do: report(project, v)
+    age(31)
+    report(project, "1.0.2")
 
-    for v <- ~w(1.0.0 1.0.1 1.0.2 1.0.3 1.0.4) do
-      {:ok, _} = Inventory.record_snapshot(project, payload(v))
-    end
+    # 1.0.1 stays: it is how things were before the change made today.
+    assert versions(project) == ~w(1.0.1 1.0.2)
+    assert length(History.list(project.id)) == 1
+  end
 
-    assert snapshot_count(other) == 1
+  test "the period can be configured", %{project: project} do
+    Settings.put("history_days", 90)
+    for v <- ~w(1.0.0 1.0.1), do: report(project, v)
+    age(60)
+    report(project, "1.0.2")
+
+    assert versions(project) == ~w(1.0.0 1.0.1 1.0.2)
   end
 end

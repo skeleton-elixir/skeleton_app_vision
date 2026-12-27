@@ -58,6 +58,18 @@ defmodule App.Settings do
     end
   end
 
+  @history_days 30
+
+  @doc "For how many days the previous states of each environment are kept."
+  def history_days do
+    with value when is_binary(value) <- get("history_days"),
+         {days, ""} <- Integer.parse(value) do
+      days
+    else
+      _ -> @history_days
+    end
+  end
+
   @doc "Mostra só o começo e o fim da URL: ela costuma conter o segredo do webhook."
   def mask(nil), do: nil
 

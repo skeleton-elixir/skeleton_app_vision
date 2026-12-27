@@ -103,10 +103,13 @@ defmodule App.Findings do
       %Finding{status: status} = existing ->
         reopened? = status == "resolved"
 
+        # Campos que o agente não mandou não apagam o que já existe.
+        given = Map.reject(attrs, fn {_, v} -> is_nil(v) end)
+
         changes =
-          Map.merge(attrs, %{
+          Map.merge(given, %{
             reported_by: agent_name,
-            origin: "agent",
+            origin: if(existing.origin == "osv", do: "osv", else: "agent"),
             confidence: "confirmed",
             propagated_from: nil,
             last_reported_at: now,
@@ -251,6 +254,7 @@ defmodule App.Findings do
                 last_reported_at: now,
                 report_count: 1
               })
+              |> Map.merge(known_solution(key))
             )
           )
 
@@ -270,12 +274,37 @@ defmodule App.Findings do
         {existing |> Ecto.Changeset.change(changes) |> Repo.update!(), true}
 
       %Finding{origin: "osv"} = existing ->
-        changes = Map.merge(attrs, seen)
+        # Só os fatos do aviso: o que um agente complementou (análise, recomendação) fica.
+        changes = Map.merge(Map.take(attrs, [:installed_version, :fixed_in, :aliases]), seen)
         {existing |> Ecto.Changeset.change(changes) |> Repo.update!(), false}
 
       existing ->
         {existing, false}
     end
+  end
+
+  # ── como resolver (escrito por um agente) ──────────────────────────────
+
+  @doc "Grava a solução no achado e nos iguais (mesma vulnerabilidade e pacote) das outras aplicações."
+  def save_solution(%Finding{} = finding, agent_name, solution) do
+    set = [
+      solution: solution,
+      solution_by: agent_name,
+      solution_at: DateTime.truncate(now(), :second)
+    ]
+
+    {total, _} = Finding |> where(key: ^finding.key) |> Repo.update_all(set: set)
+    {:ok, get!(finding.id), total}
+  end
+
+  # Quem aparece depois já nasce com a solução conhecida.
+  defp known_solution(key) do
+    Finding
+    |> where([f], f.key == ^key and not is_nil(f.solution))
+    |> order_by(desc: :solution_at)
+    |> limit(1)
+    |> select([f], map(f, [:solution, :solution_by, :solution_at]))
+    |> Repo.one() || %{}
   end
 
   # ── propagação entre aplicações ────────────────────────────────────────
@@ -341,6 +370,9 @@ defmodule App.Findings do
                affected_version(finding, components),
              nil <- existing_for(target, finding) do
           Repo.insert!(%Finding{
+            solution: finding.solution,
+            solution_by: finding.solution_by,
+            solution_at: finding.solution_at,
             project_id: target.id,
             key: finding.key,
             reported_by: "skeleton-app-vision",
@@ -743,6 +775,8 @@ defmodule App.Findings do
       propagated_from: f.propagated_from,
       recommendation: f.recommendation,
       how_to_fix: f.how_to_fix,
+      solution: f.solution,
+      solution_by: f.solution_by,
       reachability: f.reachability,
       reported_by: f.reported_by,
       first_reported_at: f.first_reported_at,
