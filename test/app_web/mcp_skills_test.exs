@@ -106,6 +106,15 @@ defmodule AppWeb.McpSkillsTest do
     end
   end
 
+  test "the fill_report prompt is listed and returns its message", %{conn: conn} do
+    assert %{"result" => %{"prompts" => [%{"name" => "fill_report"}]}} =
+             rpc(conn, 20, "prompts/list")
+
+    result = rpc(conn, 21, "prompts/get", %{"name" => "fill_report", "arguments" => %{}})
+
+    assert [%{"role" => "user"}] = result["result"]["messages"]
+  end
+
   test "as tools continuam funcionando ao lado das skills", %{conn: conn} do
     assert %{"result" => %{"tools" => tools}} = rpc(conn, 9, "tools/list")
     assert "submit_findings" in Enum.map(tools, & &1["name"])

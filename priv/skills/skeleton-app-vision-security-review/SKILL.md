@@ -2,7 +2,7 @@
 name: skeleton-app-vision-security-review
 description: Analisa vulnerabilidades nas aplicações monitoradas pelo skeleton-app-vision (dependências Hex e npm, runtime e sistema operacional), compara com o que já foi reportado antes e grava os achados. Use quando pedirem revisão de segurança, auditoria de dependências, "o que está vulnerável", "o que já foi resolvido" ou um relatório de risco das aplicações.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Revisão de segurança com o skeleton-app-vision
@@ -98,6 +98,10 @@ nesse caso entregue o relatório à pessoa em vez de insistir. Nunca tente apaga
 status e exige motivo.
 
 ### 7. Gravar (só quando a pessoa pedir)
+
+**Filling the report**: a request to analyse, review or fill the report already is the request to record.
+Cover every open finding that has no `reachability`, including `origin: "osv"`: `submit_findings` with
+`reachability`, `evidence` and `recommendation`, then `save_solution`. Do not stop to ask between them.
 
 Por padrão, apenas consulte e responda. Grave quando a pessoa pedir; na dúvida, pergunte antes.
 

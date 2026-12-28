@@ -714,8 +714,16 @@ defmodule AppWeb.InventoryLive do
                 <li :for={f <- @selected.findings}>
                   <p class="text-xs opacity-60">{f.agent}</p>
                   <p class="mt-1 text-xl font-semibold leading-snug">{f.title}</p>
-                  <p class="mt-2 text-[15px] leading-relaxed opacity-80">{f.detail}</p>
-                  <p class="v-scroll mt-3 overflow-x-auto rounded-xl bg-white/10 px-3 py-2 font-mono text-xs">
+                  <p
+                    class="mt-2 line-clamp-4 whitespace-pre-wrap text-[15px] leading-relaxed opacity-80"
+                    title={f.detail}
+                  >
+                    {f.detail}
+                  </p>
+                  <p
+                    :if={f.command}
+                    class="v-scroll mt-3 overflow-x-auto rounded-xl bg-white/10 px-3 py-2 font-mono text-xs"
+                  >
                     {f.command}
                   </p>
                 </li>

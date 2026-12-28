@@ -194,7 +194,10 @@ defmodule App.Inventory.Overview do
       propagated_from: f.propagated_from,
       reported_by: f.reported_by,
       detail: f.detail,
-      recommendation: f.recommendation
+      recommendation: f.recommendation,
+      evidence_text: f.evidence,
+      solution: f.solution,
+      solution_by: f.solution_by
     }
   end
 
@@ -216,19 +219,25 @@ defmodule App.Inventory.Overview do
   end
 
   # O que os agentes disseram (recomendação), do mais grave para o menos, só de quem analisou.
+  # Findings the server writes by itself. Anything else was touched by an agent.
+  @automatic ["osv.dev", "skeleton-app-vision"]
+
+  # What agents wrote, on their own findings or on the official (OSV) ones.
   defp reports(cves) do
     cves
-    |> Enum.filter(&(&1.origin == "agent" and &1.recommendation))
+    |> Enum.filter(&(&1.solution || &1.reported_by not in @automatic))
     |> Enum.take(3)
     |> Enum.map(
       &%{
-        agent: &1.reported_by,
-        title: &1.summary,
-        detail: &1.detail || "",
-        command: &1.recommendation
+        agent: &1.solution_by || &1.reported_by,
+        title: "#{&1.advisory} · #{&1.summary}",
+        detail: &1.solution || first_present([&1.evidence_text, &1.detail]),
+        command: &1.reported_by not in @automatic && &1.recommendation
       }
     )
   end
+
+  defp first_present(texts), do: Enum.find(texts, "", &(&1 not in [nil, ""]))
 
   defp rank(nil), do: 0
   defp rank(:critical), do: 5
