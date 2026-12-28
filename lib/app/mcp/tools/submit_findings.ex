@@ -1,12 +1,13 @@
 defmodule App.Mcp.Tools.SubmitFindings do
   @moduledoc """
-  Grava os achados (vulnerabilidades, riscos, versões ruins) que você identificou numa aplicação.
+  Records the findings (vulnerabilities, risks, bad versions) you identified in an application.
 
-  ANTES de analisar de novo, chame `list_findings` para ver o que já foi reportado e o que foi
-  resolvido. Reenviar o mesmo achado (mesmo advisory_id + pacote) atualiza o existente, não duplica.
-  A resposta traz o resultado de cada achado (`created`, `updated`, `reopened`, `ignored_dismissed`), o
-  status atual, e `resolved_since_last_report`: o que foi resolvido desde o seu último envio nesta aplicação.
-  Quem decide que algo foi resolvido é o inventário (a aplicação subiu com outra versão), não você.
+  BEFORE analysing again, call `list_findings` to see what was already reported and what was
+  resolved. Sending the same finding again (same advisory_id + package) updates it, it does not duplicate.
+  The response gives the result of each finding (`created`, `updated`, `reopened`, `ignored_dismissed`), the
+  current status, and `resolved_since_last_report`: what was resolved since your last submission on this
+  application. What decides something was resolved is the inventory (the application was deployed with
+  another version), not you.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -14,15 +15,15 @@ defmodule App.Mcp.Tools.SubmitFindings do
   alias App.Mcp.Tool
 
   schema do
-    field :application, :string, required: true, description: "Nome da aplicação"
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
+    field :application, :string, required: true, description: "Application name"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
 
     embeds_many :findings, required: true do
-      field :package, :string, required: true, description: "Nome do pacote afetado"
+      field :package, :string, required: true, description: "Name of the affected package"
 
       field :installed_version, :string,
         required: true,
-        description: "Versão do pacote que você analisou"
+        description: "Package version you analysed"
 
       field :severity, :enum,
         values: ["critical", "high", "medium", "low", "info"],
@@ -32,28 +33,28 @@ defmodule App.Mcp.Tools.SubmitFindings do
 
       field :advisory_id, :string,
         max_length: 100,
-        description: "Identificador principal; prefira o CVE"
+        description: "Main identifier; prefer the CVE"
 
       field :aliases, {:list, :string},
         description:
-          "TODOS os outros ids da mesma vulnerabilidade (GHSA-..., OSV-...). Evita achado duplicado"
+          "ALL the other ids of the same vulnerability (GHSA-..., OSV-...). Prevents duplicate findings"
 
       field :ecosystem, :string, max_length: 30, description: "hex, npm, debian, alpine..."
-      field :fixed_in, :string, max_length: 100, description: "Primeira versão corrigida"
+      field :fixed_in, :string, max_length: 100, description: "First fixed version"
 
       field :affected_from, :string,
         max_length: 100,
         description:
-          "Primeira versão afetada, se souber. Sem ela, só a mesma versão exata é propagada como certa para outras aplicações"
+          "First affected version, if known. Without it, only the exact same version is propagated as certain to other applications"
 
       field :detail, :string, max_length: 4000
 
       field :recommendation, :string,
         max_length: 2000,
-        description: "O que fazer, de forma acionável"
+        description: "What to do, in an actionable way"
 
       field :reachability, :enum, values: ["reachable", "unreachable", "unknown"]
-      field :evidence, :string, max_length: 1000, description: "Por que é (ou não) alcançável"
+      field :evidence, :string, max_length: 1000, description: "Why it is (or is not) reachable"
     end
   end
 

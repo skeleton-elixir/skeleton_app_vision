@@ -1,7 +1,7 @@
 defmodule App.Settings do
   @moduledoc """
-  Configurações editáveis pela tela (webhook de aviso, o que avisar, prazo de silêncio). O valor da tela
-  vale; se não houver, vale a variável de ambiente; se também não houver, o padrão.
+  Settings editable on screen (alert webhook, what to alert on, silence period). The on-screen value
+  wins; without one, the environment variable; without that either, the default.
   """
   alias App.Repo
   alias App.Settings.Setting
@@ -31,13 +31,13 @@ defmodule App.Settings do
     end
   end
 
-  @doc "URL do webhook de aviso: a da tela, ou a da variável `NOTIFY_WEBHOOK_URL`."
+  @doc "Alert webhook URL: the on-screen one, or the `NOTIFY_WEBHOOK_URL` variable."
   def webhook_url do
     blank_to_nil(get("webhook_url")) ||
       blank_to_nil(Application.get_env(:app, :notify_webhook_url))
   end
 
-  @doc "De onde vem a URL: `:screen`, `:env` ou `nil`."
+  @doc "Where the URL comes from: `:screen`, `:env` or `nil`."
   def webhook_source do
     cond do
       blank_to_nil(get("webhook_url")) -> :screen
@@ -70,7 +70,7 @@ defmodule App.Settings do
     end
   end
 
-  @doc "Mostra só o começo e o fim da URL: ela costuma conter o segredo do webhook."
+  @doc "Shows only the start and end of the URL: it usually contains the webhook secret."
   def mask(nil), do: nil
 
   def mask(url) do

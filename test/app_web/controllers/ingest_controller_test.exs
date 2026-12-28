@@ -18,18 +18,18 @@ defmodule AppWeb.IngestControllerTest do
 
   defp authed(conn, token), do: put_req_header(conn, "authorization", "Bearer " <> token)
 
-  describe "autenticação" do
-    test "sem token → 401", %{conn: conn} do
+  describe "authentication" do
+    test "no token → 401", %{conn: conn} do
       conn = post(conn, ~p"/api/ingest", valid_payload())
       assert json_response(conn, 401)["error"] == "unauthorized"
     end
 
-    test "token inválido → 401", %{conn: conn} do
-      conn = conn |> authed("avt_naoexiste") |> post(~p"/api/ingest", valid_payload())
+    test "invalid token → 401", %{conn: conn} do
+      conn = conn |> authed("avt_doesnotexist") |> post(~p"/api/ingest", valid_payload())
       assert json_response(conn, 401)
     end
 
-    test "o token em texto puro não fica no banco", %{token: token} do
+    test "the plain-text token is not stored in the database", %{token: token} do
       source = Inventory.get_source_by_token(token)
 
       refute source.token_hash == token
@@ -38,13 +38,13 @@ defmodule AppWeb.IngestControllerTest do
     end
   end
 
-  describe "commit em execução (git_sha)" do
+  describe "running commit (git_sha)" do
     defp current_sha(project) do
       snapshot_id = Inventory.get_project!(project.id).current_snapshot_id
       App.Repo.get!(App.Inventory.Snapshot, snapshot_id).git_sha
     end
 
-    test "é guardado, em minúsculas", %{conn: conn, token: token, project: project} do
+    test "is stored, in lowercase", %{conn: conn, token: token, project: project} do
       conn
       |> authed(token)
       |> post(~p"/api/ingest", valid_payload(%{"git_sha" => " ABC1234DEF "}))
@@ -53,20 +53,20 @@ defmodule AppWeb.IngestControllerTest do
       assert current_sha(project) == "abc1234def"
     end
 
-    test "fora do formato é ignorado, sem rejeitar o inventário", %{
+    test "a malformed one is ignored, without rejecting the inventory", %{
       conn: conn,
       token: token,
       project: project
     } do
       conn
       |> authed(token)
-      |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "não é um commit; rm -rf"}))
+      |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "not a commit; rm -rf"}))
       |> json_response(201)
 
       assert current_sha(project) == nil
     end
 
-    test "mesmo inventário com outro commit só atualiza o commit", %{
+    test "the same inventory with another commit only updates the commit", %{
       conn: conn,
       token: token,
       project: project
@@ -83,7 +83,11 @@ defmodule AppWeb.IngestControllerTest do
       assert current_sha(project) == "2222222"
     end
 
-    test "sem commit no reenvio, mantém o anterior", %{conn: conn, token: token, project: project} do
+    test "a resend without a commit keeps the previous one", %{
+      conn: conn,
+      token: token,
+      project: project
+    } do
       conn
       |> authed(token)
       |> post(~p"/api/ingest", valid_payload(%{"git_sha" => "1111111"}))
@@ -95,14 +99,14 @@ defmodule AppWeb.IngestControllerTest do
     end
   end
 
-  describe "limite de requisições" do
+  describe "request limit" do
     setup do
       original = Application.get_env(:app, :rate_limits)
       on_exit(fn -> Application.put_env(:app, :rate_limits, original) end)
       :ok
     end
 
-    test "acima do limite por token responde 429 com retry-after", %{conn: conn, token: token} do
+    test "above the per-token limit answers 429 with retry-after", %{conn: conn, token: token} do
       Application.put_env(:app, :rate_limits, %{
         {:ingest, :ip} => 1000,
         {:ingest, :token} => 2
@@ -121,27 +125,27 @@ defmodule AppWeb.IngestControllerTest do
       assert String.to_integer(retry) > 0
     end
 
-    test "enxurrada de tokens falsos do mesmo IP é barrada antes da autenticação", %{conn: conn} do
+    test "a flood of fake tokens from one IP is stopped before authentication", %{conn: conn} do
       Application.put_env(:app, :rate_limits, %{{:ingest, :ip} => 2, {:ingest, :token} => 1000})
 
       conn =
         put_req_header(conn, "x-forwarded-for", "10.1.0.#{System.unique_integer([:positive])}")
 
-      attempt = fn n -> conn |> authed("avt_falso#{n}") |> post(~p"/api/ingest", %{}) end
+      attempt = fn n -> conn |> authed("avt_fake#{n}") |> post(~p"/api/ingest", %{}) end
 
       assert attempt.(1).status == 401
       assert attempt.(2).status == 401
       assert attempt.(3).status == 429
     end
 
-    test "forjar o começo de x-forwarded-for não escapa do limite", %{conn: conn} do
+    test "forging the start of x-forwarded-for does not escape the limit", %{conn: conn} do
       Application.put_env(:app, :rate_limits, %{{:ingest, :ip} => 2, {:ingest, :token} => 1000})
       real = "10.9.0.#{System.unique_integer([:positive])}"
 
       attempt = fn n ->
         conn
         |> put_req_header("x-forwarded-for", "9.9.9.#{n}, #{real}")
-        |> authed("avt_falso")
+        |> authed("avt_fake")
         |> post(~p"/api/ingest", %{})
       end
 
@@ -150,7 +154,7 @@ defmodule AppWeb.IngestControllerTest do
       assert attempt.(3).status == 429
     end
 
-    test "IPs diferentes têm limites separados", %{conn: conn, token: token} do
+    test "different IPs have separate limits", %{conn: conn, token: token} do
       Application.put_env(:app, :rate_limits, %{{:ingest, :ip} => 1, {:ingest, :token} => 1000})
 
       ok = fn ip ->
@@ -167,8 +171,11 @@ defmodule AppWeb.IngestControllerTest do
     end
   end
 
-  describe "achados já confirmados em outras aplicações" do
-    test "uma aplicação que reporta depois já nasce sinalizada", %{conn: conn, project: project} do
+  describe "findings already confirmed in other applications" do
+    test "an application that reports later is flagged from the start", %{
+      conn: conn,
+      project: project
+    } do
       plug = fn version ->
         valid_payload(%{
           "components" => [%{"ecosystem" => "hex", "name" => "plug", "version" => version}]
@@ -186,7 +193,7 @@ defmodule AppWeb.IngestControllerTest do
             installed_version: "1.16.0",
             fixed_in: "1.16.2",
             severity: "high",
-            title: "Multipart malformado"
+            title: "Malformed multipart"
           }
         ])
 
@@ -205,7 +212,11 @@ defmodule AppWeb.IngestControllerTest do
   end
 
   describe "POST /api/ingest" do
-    test "primeiro envio cria o snapshot (201)", %{conn: conn, token: token, project: project} do
+    test "the first report creates the snapshot (201)", %{
+      conn: conn,
+      token: token,
+      project: project
+    } do
       conn = conn |> authed(token) |> post(~p"/api/ingest", valid_payload())
 
       assert %{"status" => "new", "fingerprint" => fingerprint} = json_response(conn, 201)
@@ -217,7 +228,10 @@ defmodule AppWeb.IngestControllerTest do
       assert Enum.find(snapshot.components, &(&1.name == "plug")).via == ["phoenix"]
     end
 
-    test "mesmo inventário de novo não duplica (200 unchanged)", %{conn: conn, token: token} do
+    test "the same inventory again does not duplicate (200 unchanged)", %{
+      conn: conn,
+      token: token
+    } do
       conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
 
       conn = conn |> authed(token) |> post(~p"/api/ingest", valid_payload())
@@ -226,7 +240,7 @@ defmodule AppWeb.IngestControllerTest do
       assert App.Repo.aggregate(App.Inventory.Component, :count) == 3
     end
 
-    test "versão diferente gera outro snapshot", %{conn: conn, token: token} do
+    test "a different version creates another snapshot", %{conn: conn, token: token} do
       conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
 
       changed =
@@ -241,7 +255,7 @@ defmodule AppWeb.IngestControllerTest do
       assert App.Repo.aggregate(App.Inventory.Snapshot, :count) == 2
     end
 
-    test "a ordem dos componentes não muda o fingerprint", %{conn: conn, token: token} do
+    test "component order does not change the fingerprint", %{conn: conn, token: token} do
       payload = valid_payload()
       reversed = Map.update!(payload, "components", &Enum.reverse/1)
 
@@ -254,7 +268,7 @@ defmodule AppWeb.IngestControllerTest do
       assert a == b
     end
 
-    test "payload inválido → 422 e nada é gravado", %{conn: conn, token: token} do
+    test "invalid payload → 422 and nothing is stored", %{conn: conn, token: token} do
       bad = valid_payload(%{"components" => [%{"ecosystem" => "hex", "name" => "phoenix"}]})
 
       conn = conn |> authed(token) |> post(~p"/api/ingest", bad)
@@ -263,12 +277,12 @@ defmodule AppWeb.IngestControllerTest do
       assert App.Repo.aggregate(App.Inventory.Snapshot, :count) == 0
     end
 
-    test "sem os → 422", %{conn: conn, token: token} do
+    test "no os → 422", %{conn: conn, token: token} do
       conn = conn |> authed(token) |> post(~p"/api/ingest", Map.delete(valid_payload(), "os"))
       assert %{"errors" => %{"os" => _}} = json_response(conn, 422)
     end
 
-    test "um token de uma aplicação não grava na outra", %{conn: conn, token: token} do
+    test "one application's token does not write to another", %{conn: conn, token: token} do
       {other, other_token} = project_fixture(%{name: "acme-web", stack: "react"})
       conn |> authed(other_token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
 
@@ -278,18 +292,18 @@ defmodule AppWeb.IngestControllerTest do
     end
   end
 
-  describe "ambiente vindo da lib (um token, vários ambientes)" do
+  describe "environment sent by the lib (one token, several environments)" do
     defp project_in(token, env) do
       source = Inventory.get_source_by_token(token)
       App.Repo.get_by(App.Inventory.Project, source_id: source.id, environment: env)
     end
 
-    test "sem environment no payload cai em production", %{conn: conn, token: token} do
+    test "no environment in the payload falls back to production", %{conn: conn, token: token} do
       conn = conn |> authed(token) |> post(~p"/api/ingest", valid_payload())
       assert %{"environment" => "production"} = json_response(conn, 201)
     end
 
-    test "o mesmo token cria um ambiente para cada environment que a lib informa", %{
+    test "the same token creates one environment per environment the lib reports", %{
       conn: conn,
       token: token
     } do
@@ -302,11 +316,11 @@ defmodule AppWeb.IngestControllerTest do
 
       assert project_in(token, "dev")
       assert project_in(token, "staging")
-      # o de produção já existia (criado pelo fixture) e não recebeu nada
+      # production already existed (created by the fixture) and received nothing
       assert project_in(token, "production").current_snapshot_id == nil
     end
 
-    test "cada ambiente guarda o seu inventário, sem misturar", %{conn: conn, token: token} do
+    test "each environment keeps its own inventory, without mixing", %{conn: conn, token: token} do
       dev = valid_payload(%{"environment" => "dev"})
 
       prod =
@@ -325,7 +339,7 @@ defmodule AppWeb.IngestControllerTest do
       assert Enum.map(prod_snapshot.components, & &1.version) == ["1.8.1"]
     end
 
-    test "o nome do ambiente é normalizado", %{conn: conn, token: token} do
+    test "the environment name is normalized", %{conn: conn, token: token} do
       conn =
         conn
         |> authed(token)
@@ -334,32 +348,35 @@ defmodule AppWeb.IngestControllerTest do
       assert %{"environment" => "staging"} = json_response(conn, 201)
     end
 
-    test "ambiente inválido é recusado, não vira production", %{conn: conn, token: token} do
-      for bad <- ["", "com espaço", "UPPER/slash", String.duplicate("a", 51), 123] do
+    test "an invalid environment is rejected, it does not become production", %{
+      conn: conn,
+      token: token
+    } do
+      for bad <- ["", "with space", "UPPER/slash", String.duplicate("a", 51), 123] do
         conn =
           conn |> authed(token) |> post(~p"/api/ingest", valid_payload(%{"environment" => bad}))
 
         assert %{"errors" => %{"environment" => _}} = json_response(conn, 422),
-               "deveria recusar #{inspect(bad)}"
+               "should reject #{inspect(bad)}"
       end
     end
 
-    test "limite de ambientes por aplicação", %{conn: conn, token: token} do
+    test "environment limit per application", %{conn: conn, token: token} do
       post_env = fn env ->
         conn |> authed(token) |> post(~p"/api/ingest", valid_payload(%{"environment" => env}))
       end
 
-      # production já existe (criado pelo fixture); mais 9 completam os 10
+      # production already exists (created by the fixture); 9 more make 10
       for n <- 1..9, do: json_response(post_env.("env#{n}"), 201)
 
       assert %{"errors" => %{"environment" => [msg]}} = json_response(post_env.("env10"), 422)
-      assert msg =~ "máximo"
+      assert msg =~ "maximum"
 
-      # um ambiente que já existe continua aceitando envio
+      # an existing environment keeps accepting reports
       assert %{"status" => "unchanged"} = json_response(post_env.("env1"), 200)
     end
 
-    test "heartbeat é por ambiente; ambiente desconhecido pede o inventário", %{
+    test "heartbeat is per environment; an unknown environment asks for the inventory", %{
       conn: conn,
       token: token
     } do
@@ -376,7 +393,7 @@ defmodule AppWeb.IngestControllerTest do
 
       assert %{"resend" => false} = json_response(ok, 200)
 
-      # o mesmo fingerprint, mas em outro ambiente que o servidor não conhece
+      # the same fingerprint, but in another environment the server does not know
       other =
         conn
         |> authed(token)
@@ -388,7 +405,7 @@ defmodule AppWeb.IngestControllerTest do
   end
 
   describe "POST /api/heartbeat" do
-    test "fingerprint conhecido → ok", %{conn: conn, token: token} do
+    test "known fingerprint → ok", %{conn: conn, token: token} do
       %{"fingerprint" => fp} =
         conn |> authed(token) |> post(~p"/api/ingest", valid_payload()) |> json_response(201)
 
@@ -396,12 +413,12 @@ defmodule AppWeb.IngestControllerTest do
       assert %{"status" => "ok", "resend" => false} = json_response(conn, 200)
     end
 
-    test "fingerprint desconhecido → pede reenvio", %{conn: conn, token: token} do
+    test "unknown fingerprint → asks for a resend", %{conn: conn, token: token} do
       conn = conn |> authed(token) |> post(~p"/api/heartbeat", %{"fingerprint" => "abc"})
       assert %{"resend" => true} = json_response(conn, 200)
     end
 
-    test "heartbeat atualiza last_seen_at", %{conn: conn, token: token, project: project} do
+    test "heartbeat updates last_seen_at", %{conn: conn, token: token, project: project} do
       assert Inventory.get_project!(project.id).last_seen_at == nil
       conn |> authed(token) |> post(~p"/api/heartbeat", %{"fingerprint" => "abc"})
       assert Inventory.get_project!(project.id).last_seen_at != nil

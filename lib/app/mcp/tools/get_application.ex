@@ -1,7 +1,7 @@
 defmodule App.Mcp.Tools.GetApplication do
   @moduledoc """
-  Detalhes de uma aplicação: sistema operacional, runtimes (Elixir/OTP, Node, Hermes...),
-  versão da lib de coleta, quando subiu e o último sinal de vida.
+  Details of an application: operating system, runtimes (Elixir/OTP, Node, Hermes...),
+  collector lib version, when it was deployed and the last heartbeat.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -10,9 +10,9 @@ defmodule App.Mcp.Tools.GetApplication do
   schema do
     field :application, :string,
       required: true,
-      description: "Nome da aplicação (veja list_applications)"
+      description: "Application name (see list_applications)"
 
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
   end
 
   @impl true

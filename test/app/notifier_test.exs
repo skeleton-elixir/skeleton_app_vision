@@ -5,7 +5,7 @@ defmodule App.NotifierTest do
 
   alias App.{Findings, Inventory, Notifier, Repo, StaleWatcher}
 
-  @url "http://hooks.test/alerta"
+  @url "http://hooks.test/alert"
 
   defp payload(version) do
     valid_payload(%{
@@ -22,13 +22,13 @@ defmodule App.NotifierTest do
         installed_version: "1.16.0",
         fixed_in: "1.16.2",
         severity: "high",
-        title: "Multipart malformado"
+        title: "Malformed multipart"
       },
       extra
     )
   end
 
-  # Cada chamada ao webhook vira uma mensagem no processo do teste.
+  # Each webhook call becomes a message in the test process.
   setup do
     test = self()
 
@@ -46,24 +46,24 @@ defmodule App.NotifierTest do
     %{project: project}
   end
 
-  test "sem webhook configurado, não envia nada", %{project: project} do
+  test "without a configured webhook, sends nothing", %{project: project} do
     Application.delete_env(:app, :notify_webhook_url)
     {:ok, _} = Findings.submit(project, "claude", [finding()])
     refute_received {:webhook, _}
   end
 
-  test "achado novo alto avisa, com pacote, versão, correção e link", %{project: project} do
+  test "a new high finding alerts, with package, version, fix and link", %{project: project} do
     {:ok, _} = Findings.submit(project, "claude", [finding()])
 
     assert_received {:webhook, %{"text" => text, "content" => text}}
     assert text =~ "acme-api (production)"
-    assert text =~ "HIGH: plug 1.16.0, corrigido na 1.16.2"
+    assert text =~ "HIGH: plug 1.16.0, fixed in 1.16.2"
     assert text =~ "CVE-2026-21044"
     assert text =~ "/findings"
     refute_received {:webhook, _}
   end
 
-  test "severidade baixa não incomoda, e reenviar o mesmo achado não avisa de novo", %{
+  test "low severity does not bother, and resending the same finding does not alert again", %{
     project: project
   } do
     {:ok, _} = Findings.submit(project, "claude", [finding(%{severity: "low"})])
@@ -84,17 +84,17 @@ defmodule App.NotifierTest do
     refute_received {:webhook, _}
   end
 
-  test "vários achados num envio viram uma mensagem só", %{project: project} do
+  test "several findings in one submission become a single message", %{project: project} do
     items = for n <- 1..7, do: finding(%{advisory_id: "CVE-2026-#{n}0", package: "plug"})
     {:ok, _} = Findings.submit(project, "claude", items)
 
     assert_received {:webhook, %{"text" => text}}
-    assert text =~ "7 achado(s) novo(s)"
-    assert text =~ "… e mais 2"
+    assert text =~ "7 new findings"
+    assert text =~ "… and 2 more"
     refute_received {:webhook, _}
   end
 
-  test "a aplicação que recebe o achado por propagação também é avisada", %{project: project} do
+  test "the application receiving the finding by propagation is alerted too", %{project: project} do
     {other, _} = project_fixture(%{name: "acme-billing"})
     {:ok, _} = Inventory.record_snapshot(other, payload("1.16.0"))
 
@@ -107,21 +107,23 @@ defmodule App.NotifierTest do
     assert Enum.any?(
              texts,
              &(&1 =~ "acme-billing (production)" and
-                 &1 =~ "propagado de acme-api (production), mesma versão")
+                 &1 =~ "propagated from acme-api (production), same version")
            )
   end
 
-  test "webhook fora do ar não atrapalha o envio do achado", %{project: project} do
+  test "a webhook that is down does not get in the way of submitting the finding", %{
+    project: project
+  } do
     Req.Test.stub(Notifier, fn conn -> Req.Test.transport_error(conn, :econnrefused) end)
 
     assert {:ok, %{results: [%{action: "created"}]}} =
              Findings.submit(project, "claude", [finding()])
 
-    Req.Test.stub(Notifier, fn conn -> Plug.Conn.send_resp(conn, 500, "erro") end)
-    assert :ok = Notifier.notify("teste")
+    Req.Test.stub(Notifier, fn conn -> Plug.Conn.send_resp(conn, 500, "error") end)
+    assert :ok = Notifier.notify("test")
   end
 
-  test "ambiente com avisos desligados não recebe aviso de achado", %{project: project} do
+  test "an environment with alerts off gets no finding alert", %{project: project} do
     {:ok, _} = Inventory.set_project_notify(project, false)
 
     {:ok, _} = Findings.submit(Inventory.get_project!(project.id), "claude", [finding()])
@@ -129,7 +131,7 @@ defmodule App.NotifierTest do
     refute_received {:webhook, _}
   end
 
-  describe "aplicação que parou de reportar" do
+  describe "application that stopped reporting" do
     defp age(project, hours) do
       at =
         DateTime.utc_now() |> DateTime.add(-hours * 3600, :second) |> DateTime.truncate(:second)
@@ -137,12 +139,12 @@ defmodule App.NotifierTest do
       project |> Ecto.Changeset.change(last_seen_at: at) |> Repo.update!()
     end
 
-    test "avisa uma vez só e volta a valer depois que ela reporta", %{project: project} do
+    test "alerts only once and arms again after it reports", %{project: project} do
       age(project, 10)
 
       assert StaleWatcher.check() == 1
       assert_received {:webhook, %{"text" => text}}
-      assert text =~ "acme-api (production) não reporta há 10 h"
+      assert text =~ "acme-api (production) has not reported for 10 h"
 
       assert StaleWatcher.check() == 0
       refute_received {:webhook, _}
@@ -154,7 +156,7 @@ defmodule App.NotifierTest do
       assert StaleWatcher.check() == 1
     end
 
-    test "ambiente com avisos desligados não é vigiado, e religar volta a valer", %{
+    test "an environment with alerts off is not watched, and turning them on restores it", %{
       project: project
     } do
       {:ok, _} = Inventory.set_project_notify(project, false)
@@ -166,12 +168,12 @@ defmodule App.NotifierTest do
       assert StaleWatcher.check() == 1
     end
 
-    test "dentro do prazo não avisa", %{project: project} do
+    test "within the deadline does not alert", %{project: project} do
       age(project, 2)
       assert StaleWatcher.check() == 0
     end
 
-    test "React não é vigiado: a lib só roda no build", %{} do
+    test "React is not watched: the lib only runs at build time", %{} do
       {web, _} = project_fixture(%{name: "acme-web", stack: "react"})
       {:ok, _} = Inventory.record_snapshot(web, payload("1.16.0"))
       age(web, 500)

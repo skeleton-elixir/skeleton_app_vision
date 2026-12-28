@@ -1,15 +1,16 @@
 defmodule App.Remediation do
   @moduledoc """
-  "Como resolver" de um achado: comandos prontos para uma PESSOA rodar. O app-vision nunca executa nada.
+  "How to fix" a finding: ready-made commands for a PERSON to run. app-vision never executes anything.
 
-  Os textos vêm do inventário e de fontes externas, então só entra num comando o que tem formato de nome
-  de pacote ou de versão. Qualquer outra coisa vira uma orientação sem comando.
+  The texts come from the inventory and from external sources, so only what is shaped like a package name
+  or a version gets into a command. Anything else becomes guidance without a command.
   """
+  use Gettext, backend: AppWeb.Gettext
 
   @name ~r/\A@?[A-Za-z0-9][A-Za-z0-9._+\/-]*\z/
   @version ~r/\A[0-9][A-Za-z0-9._+~:-]*\z/
 
-  @doc "`%{commands: [texto], note: texto}` para um achado, a partir dos componentes da aplicação."
+  @doc "`%{commands: [text], note: text}` for a finding, from the application's components."
   def for_finding(finding, components) do
     component = Enum.find(components, &(&1.name == finding.package and same?(&1, finding)))
 
@@ -21,7 +22,7 @@ defmodule App.Remediation do
         direct(component)
       )
     else
-      %{commands: [], note: "Nome de pacote fora do padrão: confira manualmente antes de agir."}
+      %{commands: [], note: gettext("Unusual package name: check it manually before acting.")}
     end
   end
 
@@ -31,7 +32,7 @@ defmodule App.Remediation do
   defp ecosystem(%{ecosystem: nil}, %{ecosystem: ecosystem}), do: ecosystem
   defp ecosystem(finding, _), do: finding.ecosystem
 
-  # Dependência direta que trouxe o pacote; `nil` quando ele próprio é direto (ou não se sabe).
+  # Direct dependency that brought the package in; `nil` when it is direct itself (or unknown).
   defp direct(%{via: [first | _]}), do: safe(@name, first)
   defp direct(_), do: nil
 
@@ -39,15 +40,25 @@ defmodule App.Remediation do
   defp safe(regex, value), do: if(safe?(regex, value), do: value)
 
   defp suggest("hex", name, fixed, direct) do
-    %{
-      commands: ["mix deps.update #{name}", "mix hex.audit", "mix test"],
-      note:
-        "Se a versão não subir#{at_least(fixed)}, o limite está no mix.exs" <>
-          if(direct,
-            do: ": atualize também `#{direct}` (mix deps.update #{direct}), que traz #{name}.",
-            else: ": ajuste o requisito de #{name}."
-          )
-    }
+    stuck =
+      if fixed,
+        do:
+          gettext("If the version does not reach %{version} or later, the limit is in mix.exs",
+            version: fixed
+          ),
+        else: gettext("If the version does not go up, the limit is in mix.exs")
+
+    fix =
+      if direct,
+        do:
+          gettext(
+            ": also update `%{direct}` (mix deps.update %{direct}), which brings in %{name}.",
+            direct: direct,
+            name: name
+          ),
+        else: gettext(": adjust the requirement of %{name}.", name: name)
+
+    %{commands: ["mix deps.update #{name}", "mix hex.audit", "mix test"], note: stuck <> fix}
   end
 
   defp suggest("npm", name, fixed, nil) do
@@ -56,19 +67,34 @@ defmodule App.Remediation do
     %{
       commands: ["npm install #{target}", "pnpm add #{target}", "yarn add #{target}"],
       note:
-        "Use só a linha do gerenciador do projeto. Em dependência de desenvolvimento, acrescente -D."
+        gettext(
+          "Use only the line of the project's package manager. For a development dependency, add -D."
+        )
     }
   end
 
   defp suggest("npm", name, fixed, direct) do
+    stuck =
+      if fixed,
+        do:
+          gettext("if it does not reach %{version} or later, update `%{direct}`.",
+            version: fixed,
+            direct: direct
+          ),
+        else: gettext("if it does not go up, update `%{direct}`.", direct: direct)
+
     %{
       commands: ["npm update #{name}", "pnpm update #{name}", "yarn up -R #{name}"],
       note:
-        "#{name} vem de `#{direct}`. Use só a linha do gerenciador do projeto; se não subir#{at_least(fixed)}, atualize `#{direct}`."
+        gettext(
+          "%{name} comes from `%{direct}`. Use only the line of the project's package manager;",
+          name: name,
+          direct: direct
+        ) <> " " <> stuck
     }
   end
 
-  # O inventário traz o pacote-fonte; o apt instala os binários, por isso a busca antes.
+  # The inventory has the source package; apt installs the binaries, hence the lookup first.
   defp suggest("deb", name, fixed, _) do
     %{
       commands: [
@@ -76,7 +102,11 @@ defmodule App.Remediation do
         ~s|sudo apt-get install --only-upgrade $(dpkg-query -W -f='${source:Package} ${binary:Package}\\n' \| awk '$1=="#{name}"{print $2}')|
       ],
       note:
-        "Correção#{at_least(fixed)}. Em imagem Docker, não altere o container: coloque `RUN apt-get update && apt-get upgrade -y` no Dockerfile (ou use uma imagem base mais nova) e reconstrua com `docker build --pull --no-cache`."
+        fix_line(fixed) <>
+          " " <>
+          gettext(
+            "In a Docker image, do not change the container: add `RUN apt-get update && apt-get upgrade -y` to the Dockerfile (or use a newer base image) and rebuild with `docker build --pull --no-cache`."
+          )
     }
   end
 
@@ -84,24 +114,40 @@ defmodule App.Remediation do
     %{
       commands: ["apk update", "apk upgrade"],
       note:
-        "Correção#{at_least(fixed)}. Em imagem Docker, coloque `RUN apk update && apk upgrade` no Dockerfile e reconstrua com `docker build --pull --no-cache`."
+        fix_line(fixed) <>
+          " " <>
+          gettext(
+            "In a Docker image, add `RUN apk update && apk upgrade` to the Dockerfile and rebuild with `docker build --pull --no-cache`."
+          )
     }
   end
 
   defp suggest("runtime", name, fixed, _) do
+    update =
+      if fixed,
+        do: gettext("Upgrade %{package} to %{version} or later", package: name, version: fixed),
+        else: gettext("Upgrade %{package}", package: name)
+
     %{
       commands: [],
       note:
-        "Atualize #{name}#{if fixed, do: " para #{fixed} ou superior", else: ""} na imagem base (Dockerfile), no .tool-versions e no CI; depois reconstrua e publique."
+        update <>
+          " " <>
+          gettext(
+            "in the base image (Dockerfile), in .tool-versions and in CI; then rebuild and publish."
+          )
     }
   end
 
-  defp suggest(_, name, fixed, _),
-    do: %{
-      commands: [],
-      note: "Atualize #{name}#{at_least(fixed)} pelo gerenciador que o instalou."
-    }
+  defp suggest(_, name, fixed, _) do
+    update =
+      if fixed,
+        do: gettext("Upgrade %{package} to %{version} or later", package: name, version: fixed),
+        else: gettext("Upgrade %{package}", package: name)
 
-  defp at_least(nil), do: ""
-  defp at_least(fixed), do: " para #{fixed} ou superior"
+    %{commands: [], note: update <> " " <> gettext("with the manager that installed it.")}
+  end
+
+  defp fix_line(nil), do: gettext("Fix available.")
+  defp fix_line(fixed), do: gettext("Fixed in %{version} or later.", version: fixed)
 end

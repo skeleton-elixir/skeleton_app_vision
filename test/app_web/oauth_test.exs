@@ -40,7 +40,7 @@ defmodule AppWeb.OAuthTest do
     }
   end
 
-  test "o 401 do MCP diz onde se autorizar", %{conn: conn} do
+  test "the MCP 401 says where to authorize", %{conn: conn} do
     [header] = conn |> post("/mcp", %{}) |> get_resp_header("www-authenticate")
     assert header =~ "/.well-known/oauth-protected-resource/mcp"
 
@@ -48,11 +48,11 @@ defmodule AppWeb.OAuthTest do
              build_conn() |> get("/.well-known/oauth-authorization-server") |> json_response(200)
   end
 
-  test "registro, autorização, token, renovação e revogação" do
+  test "registration, authorization, token, renewal and revocation" do
     %{"client_id" => id} = register() |> json_response(201)
 
     assert build_conn() |> get("/oauth/authorize", request(id)) |> html_response(200) =~
-             "Autorizar"
+             "Authorize"
 
     %{"code" => code, "state" => "xyz", "iss" => _} = authorize(id, %{"decision" => "allow"})
 
@@ -62,7 +62,7 @@ defmodule AppWeb.OAuthTest do
     assert %AgentToken{scope: "read", name: "Claude (OAuth)"} =
              Agents.authenticate(tokens["access_token"])
 
-    # o código não serve duas vezes
+    # the code cannot be used twice
     assert exchange(code_params(id, code)) |> json_response(400)
 
     refresh = %{
@@ -75,12 +75,12 @@ defmodule AppWeb.OAuthTest do
     refute Agents.authenticate(tokens["access_token"])
     assert Agents.authenticate(renewed["access_token"])
 
-    # reuso do refresh antigo derruba o acesso
+    # reusing the old refresh token kills the access
     assert exchange(refresh) |> json_response(400)
     refute Agents.authenticate(renewed["access_token"])
   end
 
-  test "gravação só quando marcada, e token vencido não entra" do
+  test "write only when checked, and an expired token does not get in" do
     %{"client_id" => id} = register() |> json_response(201)
     %{"code" => code} = authorize(id, %{"decision" => "allow", "write" => "true"})
     tokens = exchange(code_params(id, code)) |> json_response(200)
@@ -90,18 +90,18 @@ defmodule AppWeb.OAuthTest do
     refute Agents.authenticate(tokens["access_token"])
   end
 
-  test "recusas: PKCE errado, negar, redirect estranho e endereço inseguro" do
+  test "refusals: wrong PKCE, deny, foreign redirect and insecure address" do
     %{"client_id" => id} = register() |> json_response(201)
 
     %{"code" => code} = authorize(id, %{"decision" => "allow"})
-    wrong = %{code_params(id, code) | "code_verifier" => "outro"}
+    wrong = %{code_params(id, code) | "code_verifier" => "other"}
     assert exchange(wrong) |> json_response(400)
 
     assert %{"error" => "access_denied"} = authorize(id, %{"decision" => "deny"})
 
-    params = %{request(id) | "redirect_uri" => "https://mal.example/roubo"}
+    params = %{request(id) | "redirect_uri" => "https://evil.example/steal"}
     assert build_conn() |> get("/oauth/authorize", params) |> html_response(400)
 
-    assert register(["http://mal.example/cb"]) |> json_response(400)
+    assert register(["http://evil.example/cb"]) |> json_response(400)
   end
 end

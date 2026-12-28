@@ -1,7 +1,7 @@
 defmodule AppWeb.Plugs.McpBearerAuth do
   @moduledoc """
-  Autentica o agente externo do MCP por `Authorization: Bearer <token>`. O agente
-  fica em `conn.assigns.agent_token`, que o Anubis funde em `frame.assigns`.
+  Authenticates the external MCP agent by `Authorization: Bearer <token>`. The agent
+  ends up in `conn.assigns.agent_token`, which Anubis merges into `frame.assigns`.
   """
   import Plug.Conn
 

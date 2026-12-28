@@ -45,13 +45,13 @@ erl_crash.dump
 /priv/static/assets/
 /priv/static/cache_manifest.json
 
-# Bancos SQLite locais e screenshots de teste
+# Local SQLite databases and test screenshots
 /db/
 *.db
 *.db-shm
 *.db-wal
 .playwright-mcp/
 
-# Libs cliente (não fazem parte da imagem do servidor)
+# Client libs (not part of the server image)
 libs/
 test/

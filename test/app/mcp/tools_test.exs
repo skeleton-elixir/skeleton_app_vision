@@ -35,7 +35,7 @@ defmodule App.Mcp.ToolsTest do
     %{frame: %Frame{}}
   end
 
-  test "list_applications devolve as duas apps com contagem", %{frame: frame} do
+  test "list_applications returns both apps with counts", %{frame: frame} do
     assert {:reply, %{isError: false} = response, _} = Tools.ListApplications.execute(%{}, frame)
     %{"applications" => apps} = decode(response)
 
@@ -44,7 +44,7 @@ defmodule App.Mcp.ToolsTest do
     assert Enum.all?(apps, & &1["has_inventory"])
   end
 
-  test "get_application traz SO e runtime", %{frame: frame} do
+  test "get_application returns OS and runtime", %{frame: frame} do
     {:reply, response, _} = Tools.GetApplication.execute(%{application: "acme-api"}, frame)
     data = decode(response)
 
@@ -52,15 +52,15 @@ defmodule App.Mcp.ToolsTest do
     assert [%{"name" => "Elixir"} | _] = data["inventory"]["runtime"]
   end
 
-  test "aplicação inexistente vira erro de tool com dica", %{frame: frame} do
+  test "a missing application becomes a tool error with a hint", %{frame: frame} do
     assert {:reply, %{isError: true} = response, _} =
-             Tools.GetApplication.execute(%{application: "nao-existe"}, frame)
+             Tools.GetApplication.execute(%{application: "does-not-exist"}, frame)
 
     assert [%{"text" => text}] = response.content
     assert text =~ "list_applications"
   end
 
-  test "mesmo nome em dois ambientes exige environment", %{frame: frame} do
+  test "the same name in two environments requires environment", %{frame: frame} do
     [api] = Inventory.find_projects("acme-api")
     environment_fixture(api, "staging")
 
@@ -77,7 +77,7 @@ defmodule App.Mcp.ToolsTest do
              )
   end
 
-  test "list_components filtra por escopo e por nome", %{frame: frame} do
+  test "list_components filters by scope and name", %{frame: frame} do
     {:reply, all, _} = Tools.ListComponents.execute(%{application: "acme-api"}, frame)
     assert decode(all)["total"] == 3
 
@@ -92,26 +92,29 @@ defmodule App.Mcp.ToolsTest do
     assert [%{"name" => "phoenix"}] = decode(query)["components"]
   end
 
-  test "busca por nome trata % e _ como texto, não como curinga", %{frame: frame} do
+  test "name search treats % and _ as text, not as wildcards", %{frame: frame} do
     {:reply, response, _} =
       Tools.ListComponents.execute(%{application: "acme-api", query: "%"}, frame)
 
     assert decode(response)["total"] == 0
   end
 
-  test "get_dependency_path mostra quem trouxe o pacote", %{frame: frame} do
+  test "get_dependency_path shows what brought the package in", %{frame: frame} do
     {:reply, response, _} =
       Tools.GetDependencyPath.execute(%{application: "acme-web", package: "plug"}, frame)
 
     assert [%{"direct" => false, "path" => ["x", "y", "plug"]}] = decode(response)["occurrences"]
   end
 
-  test "get_dependency_path de pacote ausente é erro", %{frame: frame} do
+  test "get_dependency_path of a missing package is an error", %{frame: frame} do
     assert {:reply, %{isError: true}, _} =
-             Tools.GetDependencyPath.execute(%{application: "acme-web", package: "nada"}, frame)
+             Tools.GetDependencyPath.execute(
+               %{application: "acme-web", package: "nothing"},
+               frame
+             )
   end
 
-  test "find_package acha o pacote nas apps certas", %{frame: frame} do
+  test "find_package finds the package in the right apps", %{frame: frame} do
     {:reply, response, _} = Tools.FindPackage.execute(%{package: "plug"}, frame)
     data = decode(response)
     assert data["count"] == 2
@@ -125,13 +128,13 @@ defmodule App.Mcp.ToolsTest do
     assert decode(filtered)["count"] == 1
   end
 
-  describe "repositório da aplicação" do
+  describe "application repository" do
     setup do
       {:ok, source, _} =
         Inventory.create_source(%{
-          name: "com-repo",
+          name: "with-repo",
           stack: "elixir",
-          repository_url: "https://github.com/skeleton-elixir/com-repo"
+          repository_url: "https://github.com/skeleton-elixir/with-repo"
         })
 
       {:ok, _} = Inventory.ensure_project(source, "production")
@@ -139,55 +142,58 @@ defmodule App.Mcp.ToolsTest do
       :ok
     end
 
-    test "list_applications e get_application devolvem o link (nil quando não há)", %{
+    test "list_applications and get_application return the link (nil when there is none)", %{
       frame: frame
     } do
       {:reply, listed, _} = Tools.ListApplications.execute(%{}, frame)
       apps = Map.new(decode(listed)["applications"], &{&1["name"], &1["repository"]})
-      assert apps["com-repo"] == "https://github.com/skeleton-elixir/com-repo"
+      assert apps["with-repo"] == "https://github.com/skeleton-elixir/with-repo"
       assert apps["acme-api"] == nil
 
       {:reply, one, _} =
-        Tools.GetApplication.execute(%{application: "com-repo", environment: "production"}, frame)
+        Tools.GetApplication.execute(
+          %{application: "with-repo", environment: "production"},
+          frame
+        )
 
-      assert decode(one)["repository"] == "https://github.com/skeleton-elixir/com-repo"
+      assert decode(one)["repository"] == "https://github.com/skeleton-elixir/with-repo"
     end
 
-    test "find_application_by_repository: o que o Claude Code faz com `git remote get-url origin`",
+    test "find_application_by_repository: what Claude Code does with `git remote get-url origin`",
          %{frame: frame} do
       {:reply, response, _} =
         Tools.FindApplicationByRepository.execute(
-          %{repository: "git@github.com:Skeleton-Elixir/com-repo.git"},
+          %{repository: "git@github.com:Skeleton-Elixir/with-repo.git"},
           frame
         )
 
       assert %{"matches" => [match], "hint" => nil} = decode(response)
-      assert match["application"] == "com-repo"
+      assert match["application"] == "with-repo"
       assert match["stack"] == "elixir"
       assert Enum.sort(match["environments"]) == ["production", "staging"]
-      assert match["repository"] == "https://github.com/skeleton-elixir/com-repo"
+      assert match["repository"] == "https://github.com/skeleton-elixir/with-repo"
     end
 
-    test "sem aplicação cadastrada com esse repositório: lista vazia e uma dica, não um erro", %{
+    test "no application registered with that repository: empty list and a hint, not an error", %{
       frame: frame
     } do
       {:reply, response, _} =
         Tools.FindApplicationByRepository.execute(
-          %{repository: "https://github.com/skeleton-elixir/nao-existe"},
+          %{repository: "https://github.com/skeleton-elixir/does-not-exist"},
           frame
         )
 
       assert {:reply, %{isError: false}, _} = {:reply, response, nil}
       assert %{"matches" => [], "hint" => hint} = decode(response)
-      assert hint =~ "tela Tokens"
+      assert hint =~ "Tokens screen"
     end
 
-    test "o schema exige o repositório" do
+    test "the schema requires the repository" do
       assert "repository" in Tools.FindApplicationByRepository.input_schema()["required"]
     end
   end
 
-  test "schemas exigem os parâmetros certos" do
+  test "schemas require the right parameters" do
     assert "application" in Tools.GetApplication.input_schema()["required"]
     assert "package" in Tools.FindPackage.input_schema()["required"]
   end

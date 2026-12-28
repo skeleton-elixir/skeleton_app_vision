@@ -1,8 +1,8 @@
 defmodule App.Inventory.Component do
   @moduledoc """
-  Uma dependência (ou pacote do SO) de um snapshot. `via` é o caminho que a
-  trouxe quando é transitiva; `loaded` diz se estava carregada em runtime
-  (`nil` = a lib não sabe).
+  A dependency (or OS package) of a snapshot. `via` is the path that brought it in
+  when it is transitive; `loaded` says whether it was loaded at runtime
+  (`nil` = the lib does not know).
   """
   use Ecto.Schema
 

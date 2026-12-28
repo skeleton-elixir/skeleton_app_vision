@@ -39,17 +39,17 @@ config :phoenix_live_view,
 config :phoenix,
   sort_verified_routes_query_params: true
 
-# Sobe o servidor MCP nos testes (sem HTTP real, o Anubis não sobe sozinho)
+# Starts the MCP server in tests (without real HTTP, Anubis does not start on its own)
 config :app, :mcp_start, true
 
-# Aviso por webhook: síncrono e com Req.Test nos testes; sem vigia periódico.
+# Webhook alerts: synchronous and through Req.Test in tests; no periodic watcher.
 config :app, :stale_watcher, false
 config :app, :advisories, enabled: false
 config :app, :osv_req_options, plug: {Req.Test, App.Advisories.OSV}, retry: false
 config :app, :notify_async, false
 config :app, :notify_req_options, plug: {Req.Test, App.Notifier}
 
-# A suíte inteira vem do mesmo IP: limites altos; os testes de limite trocam por valores baixos.
+# The whole suite comes from the same IP: high limits; the rate-limit tests swap in low values.
 config :app, :rate_limits, %{
   {:ingest, :ip} => 100_000,
   {:ingest, :token} => 100_000,

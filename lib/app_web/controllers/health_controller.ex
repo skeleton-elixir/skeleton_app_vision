@@ -1,5 +1,5 @@
 defmodule AppWeb.HealthController do
-  @moduledoc "Rota de saúde sem login, para proxy e monitores de uptime. Confere que o banco responde."
+  @moduledoc "Health route without login, for the proxy and uptime monitors. Checks that the database answers."
   use AppWeb, :controller
 
   def show(conn, _params) do

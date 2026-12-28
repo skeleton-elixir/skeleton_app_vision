@@ -1,7 +1,7 @@
 defmodule AppWeb.Plugs.SourceAuth do
   @moduledoc """
-  Autentica a lib de uma aplicação pelo `Authorization: Bearer <token>` e deixa a aplicação em
-  `conn.assigns.source`. O ambiente não vem do token: a lib o informa no corpo da requisição.
+  Authenticates an application's lib by `Authorization: Bearer <token>` and leaves the application in
+  `conn.assigns.source`. The environment does not come from the token: the lib sends it in the request body.
   """
   import Plug.Conn
 

@@ -1,7 +1,7 @@
 defmodule App.Inventory.Snapshot do
   @moduledoc """
-  Retrato do que uma aplicação estava rodando quando subiu. Um novo snapshot só
-  existe quando o inventário muda (o `fingerprint` é diferente).
+  A picture of what an application was running when it was deployed. A new snapshot only
+  exists when the inventory changes (the `fingerprint` is different).
   """
   use Ecto.Schema
 

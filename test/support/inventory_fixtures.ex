@@ -1,11 +1,11 @@
 defmodule App.InventoryFixtures do
-  @moduledoc "Helpers de teste para o inventário."
+  @moduledoc "Test helpers for the inventory."
 
   alias App.Inventory
 
   @doc """
-  Cadastra uma aplicação e o ambiente dela. Devolve `{project, token}`: o token é o da aplicação
-  (vale para qualquer ambiente).
+  Registers an application and its environment. Returns `{project, token}`: the token belongs to the application
+  (works for any environment).
   """
   def project_fixture(attrs \\ %{}) do
     attrs = Enum.into(attrs, %{name: "acme-api", stack: "elixir", environment: "production"})
@@ -14,7 +14,7 @@ defmodule App.InventoryFixtures do
     {project, token}
   end
 
-  @doc "Outro ambiente da mesma aplicação de `project`."
+  @doc "Another environment of the same application as `project`."
   def environment_fixture(%App.Inventory.Project{} = project, environment) do
     source = App.Repo.get!(App.Inventory.Source, project.source_id)
     {:ok, other} = Inventory.ensure_project(source, environment)

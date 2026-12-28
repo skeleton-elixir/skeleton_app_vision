@@ -1,5 +1,5 @@
 defmodule App.Agents do
-  @moduledoc "Credenciais dos agentes externos que consultam o inventário via MCP."
+  @moduledoc "Credentials of the external agents that query the inventory over MCP."
   import Ecto.Query
 
   alias App.Agents.AgentToken
@@ -7,7 +7,7 @@ defmodule App.Agents do
 
   @prefix "avm_"
 
-  @doc "Cria um token e devolve `{:ok, agent_token, token_em_texto_puro}`. O texto puro só existe aqui."
+  @doc "Creates a token and returns `{:ok, agent_token, plain_text_token}`. The plain text only exists here."
   def create_token(attrs) do
     token = new_token()
 
@@ -22,7 +22,7 @@ defmodule App.Agents do
     end
   end
 
-  @doc "Autentica um token. Devolve o `AgentToken` (e registra o uso) ou `nil` se não existe ou foi revogado."
+  @doc "Authenticates a token. Returns the `AgentToken` (and records the use) or `nil` if unknown or revoked."
   def authenticate(token) when is_binary(token) do
     case Repo.get_by(AgentToken, token_hash: hash(token)) do
       %AgentToken{revoked_at: nil} = agent_token ->
@@ -39,8 +39,8 @@ defmodule App.Agents do
   def authenticate(_), do: nil
 
   @doc """
-  Gera um token novo para o acesso (o antigo deixa de valer na hora). Só para acesso não revogado.
-  Devolve `{:ok, agent_token, token}`; o texto puro só existe aqui.
+  Generates a new token for the access (the old one stops working immediately). Only for non-revoked accesses.
+  Returns `{:ok, agent_token, token}`; the plain text only exists here.
   """
   def rotate_token(%AgentToken{revoked_at: nil} = agent_token) do
     token = new_token()
@@ -50,7 +50,7 @@ defmodule App.Agents do
       |> Ecto.Changeset.change(
         token_hash: hash(token),
         token_prefix: String.slice(token, 0, 8),
-        # Gerar na mão transforma o acesso em um token fixo.
+        # Generating by hand turns the access into a fixed token.
         expires_at: nil,
         refresh_hash: nil,
         previous_refresh_hash: nil

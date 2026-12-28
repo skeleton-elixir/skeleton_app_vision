@@ -9,7 +9,7 @@ defmodule App.AdvisoriesTest do
   @hex %{
     "id" => "EEF-CVE-2026-0001",
     "aliases" => ["CVE-2026-0001", "GHSA-aaaa"],
-    "summary" => "Falha no plug",
+    "summary" => "Flaw in plug",
     "severity" => [
       %{"type" => "CVSS_V3", "score" => "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
     ],
@@ -21,7 +21,7 @@ defmodule App.AdvisoriesTest do
     ]
   }
 
-  # A mesma falha, vinda da outra base.
+  # The same flaw, coming from the other database.
   @ghsa %{
     "id" => "GHSA-aaaa",
     "aliases" => ["CVE-2026-0001"],
@@ -65,7 +65,7 @@ defmodule App.AdvisoriesTest do
   end
 
   defp project(components) do
-    {project, _} = project_fixture(%{name: "loja"})
+    {project, _} = project_fixture(%{name: "shop"})
 
     params = %{
       "os" => %{"name" => "Debian", "id" => "debian", "version_id" => "12"},
@@ -80,7 +80,7 @@ defmodule App.AdvisoriesTest do
   defp component(ecosystem, name, version),
     do: %{"ecosystem" => ecosystem, "name" => name, "version" => version}
 
-  test "cruza hex e pacotes do SO, junta duplicados e separa o que não tem correção" do
+  test "matches hex and OS packages, merges duplicates and sets aside what has no fix" do
     stub_osv(%{
       "plug" => [@hex, @ghsa],
       "openssl" => [
@@ -105,17 +105,17 @@ defmodule App.AdvisoriesTest do
     assert ssl.advisory_id == "CVE-2026-0002"
     assert ssl.fixed_in == "3.0.13-1~deb12u1"
 
-    # Repetir não duplica.
+    # Repeating does not duplicate.
     assert {:ok, _} = Advisories.check(project)
     assert length(Findings.list(project, "open")) == 2
   end
 
-  test "resolve quando o aviso deixa de valer, sem tocar se o OSV falhar" do
+  test "resolves when the advisory no longer applies, without touching anything if OSV fails" do
     stub_osv(%{"plug" => [@hex]})
     project = project([component("hex", "plug", "1.16.0")])
     assert {:ok, _} = Advisories.check(project)
 
-    Req.Test.stub(OSV, &Plug.Conn.send_resp(&1, 500, "erro"))
+    Req.Test.stub(OSV, &Plug.Conn.send_resp(&1, 500, "error"))
     assert {:error, {:http, 500}} = Advisories.check(project)
     assert [_] = Findings.list(project, "open")
 
@@ -125,23 +125,23 @@ defmodule App.AdvisoriesTest do
     assert [%{resolution: "auto_version_changed"}] = Findings.list(project, "resolved")
   end
 
-  test "achado descartado continua descartado" do
+  test "a dismissed finding stays dismissed" do
     stub_osv(%{"plug" => [@hex]})
     project = project([component("hex", "plug", "1.16.0")])
     {:ok, _} = Advisories.check(project)
     [finding] = Findings.list(project, "open")
-    {:ok, _} = Findings.dismiss(finding, "ana", "não usamos")
+    {:ok, _} = Findings.dismiss(finding, "ana", "we do not use it")
 
     {:ok, _} = Advisories.check(project)
     assert [] = Findings.list(project, "open")
   end
 
-  test "solução gravada por IA sobrevive ao cruzamento e vale para as outras aplicações" do
+  test "an AI-recorded solution survives the match and applies to the other applications" do
     stub_osv(%{"plug" => [@hex]})
     first = project([component("hex", "plug", "1.16.0")])
     {:ok, _} = Advisories.check(first)
     [finding] = Findings.list(first, "open")
-    {:ok, _, 1} = Findings.save_solution(finding, "Claude", "Atualize o plug e rode os testes.")
+    {:ok, _, 1} = Findings.save_solution(finding, "Claude", "Upgrade plug and run the tests.")
 
     {:ok, _} =
       Findings.submit(first, "Claude", [
@@ -150,7 +150,7 @@ defmodule App.AdvisoriesTest do
           ecosystem: "hex",
           installed_version: "1.16.0",
           severity: "high",
-          title: "Falha no plug",
+          title: "Flaw in plug",
           advisory_id: "CVE-2026-0001",
           reachability: "reachable"
         }
@@ -168,7 +168,7 @@ defmodule App.AdvisoriesTest do
            ] =
              Findings.list(first, "open")
 
-    {other, _} = project_fixture(%{name: "outra"})
+    {other, _} = project_fixture(%{name: "other"})
     source = App.Repo.get!(App.Inventory.Source, other.source_id)
 
     {:ok, other, _} =
@@ -178,10 +178,10 @@ defmodule App.AdvisoriesTest do
       })
 
     {:ok, _} = Advisories.check(other)
-    assert [%{solution: "Atualize o plug" <> _}] = Findings.list(other, "open")
+    assert [%{solution: "Upgrade plug" <> _}] = Findings.list(other, "open")
   end
 
-  test "Erlang/OTP: a versão corrigida vem do ramo instalado" do
+  test "Erlang/OTP: the fixed version comes from the installed branch" do
     ssh = %{
       "id" => "CVE-2026-0009",
       "affected" => [
@@ -217,7 +217,7 @@ defmodule App.AdvisoriesTest do
     assert [%{package: "Erlang/OTP", fixed_in: "27.3.3"}] = Findings.list(project, "open")
   end
 
-  test "ecossistema da distribuição" do
+  test "distribution ecosystem" do
     assert Advisories.distro(%{"id" => "debian", "version_id" => "12"}) == "Debian:12"
     assert Advisories.distro(%{"id" => "ubuntu", "version_id" => "24.04"}) == "Ubuntu:24.04:LTS"
     assert Advisories.distro(%{"id" => "ubuntu", "version_id" => "25.10"}) == "Ubuntu:25.10"
@@ -225,7 +225,7 @@ defmodule App.AdvisoriesTest do
     assert Advisories.distro(%{"name" => "macOS"}) == nil
   end
 
-  test "severidade a partir do vetor CVSS" do
+  test "severity from the CVSS vector" do
     v3 = &CVSS.severity(%{"severity" => [%{"type" => "CVSS_V3", "score" => &1}]})
     assert v3.("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H") == "critical"
     assert v3.("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L") == "medium"

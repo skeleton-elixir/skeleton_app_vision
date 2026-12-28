@@ -1,8 +1,8 @@
 defmodule App.Findings.Finding do
   @moduledoc """
-  Um achado reportado por um agente externo sobre uma aplicação (ex.: "plug 1.16.0
-  tem a CVE-X, corrigida na 1.16.2"). O status é do servidor: `open`, `resolved`
-  (o inventário mostrou que foi corrigido) ou `dismissed` (o agente descartou, com motivo).
+  A finding an external agent reported about an application (e.g. "plug 1.16.0
+  has CVE-X, fixed in 1.16.2"). The status belongs to the server: `open`, `resolved`
+  (the inventory showed it was fixed) or `dismissed` (the agent discarded it, with a reason).
   """
   use Ecto.Schema
 

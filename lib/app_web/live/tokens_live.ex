@@ -1,7 +1,7 @@
 defmodule AppWeb.TokensLive do
   @moduledoc """
-  Cadastro de aplicações e dos acessos de IA (MCP), com geração de token. O token em texto puro
-  aparece uma única vez, só na memória desta tela: depois de dispensado, não há como vê-lo de novo.
+  Registration of applications and AI accesses (MCP), with token generation. The plain-text token
+  is shown only once, held only in this screen's memory: once dismissed, there is no way to see it again.
   """
   use AppWeb, :live_view
 
@@ -24,7 +24,7 @@ defmodule AppWeb.TokensLive do
      |> stream(:agents, Agents.list_tokens())}
   end
 
-  # ── aplicações ──────────────────────────────────────────────────────────
+  # ── applications ────────────────────────────────────────────────────────
 
   @impl true
   def handle_event("validate_source", %{"source" => params}, socket) do
@@ -62,11 +62,16 @@ defmodule AppWeb.TokensLive do
       {:ok, _} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Repositório salvo.")
+         |> put_flash(:info, gettext("Repository saved."))
          |> stream_insert(:sources, Inventory.get_source_with_projects!(id))}
 
       {:error, changeset} ->
-        {:noreply, put_flash(socket, :error, "Repositório inválido: #{first_error(changeset)}")}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Invalid repository: %{error}", error: first_error(changeset))
+         )}
     end
   end
 
@@ -76,11 +81,16 @@ defmodule AppWeb.TokensLive do
 
     {:noreply,
      socket
-     |> put_flash(:info, "Aplicação #{source.name} excluída, com todos os ambientes e achados.")
+     |> put_flash(
+       :info,
+       gettext("Application %{name} deleted, with all its environments and findings.",
+         name: source.name
+       )
+     )
      |> stream_delete(:sources, source)}
   end
 
-  # ── acesso de IA (MCP) ──────────────────────────────────────────────────
+  # ── AI access (MCP) ─────────────────────────────────────────────────────
 
   def handle_event("validate_agent", %{"agent_token" => params}, socket) do
     changeset = %AgentToken{} |> Agents.change_token(params) |> Map.put(:action, :validate)
@@ -126,7 +136,7 @@ defmodule AppWeb.TokensLive do
   def handle_event("dismiss_token", _params, socket),
     do: {:noreply, assign(socket, :revealed, nil)}
 
-  # ── internos ────────────────────────────────────────────────────────────
+  # ── internals ───────────────────────────────────────────────────────────
 
   defp reveal(socket, kind, name, token, opts \\ []) do
     assign(socket, :revealed, %{
@@ -147,27 +157,28 @@ defmodule AppWeb.TokensLive do
   defp snippets(%{kind: :source, stack: stack, token: token})
        when stack in ["react", "react_native"] do
     [
-      {"Segredo do CI (nunca no código do app)", env_snippet(token)},
-      {"Instalar (pnpm)",
+      {gettext("CI secret (never in the app code)"), env_snippet(token)},
+      {gettext("Install (pnpm)"),
        ~s(pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js")},
-      {"Rodar no CI, depois do install", "pnpm exec skeleton-app-vision-report --env production"}
+      {gettext("Run in CI, after install"),
+       "pnpm exec skeleton-app-vision-report --env production"}
     ]
   end
 
   defp snippets(%{kind: :source, token: token}) do
     [
-      {"Variável do app (qualquer ambiente)", env_snippet(token)},
+      {gettext("App variable (any environment)"), env_snippet(token)},
       {"mix.exs",
        ~s({:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"})},
-      {"config/config.exs", "config :skeleton_app_vision, otp_app: :nome_do_seu_app"}
+      {"config/config.exs", "config :skeleton_app_vision, otp_app: :your_app_name"}
     ]
   end
 
   defp snippets(%{kind: :agent, token: token}), do: mcp_snippets(token)
 
   @doc false
-  # Como configurar um cliente MCP. Vale para o token real (logo após criar) e para o exemplo com
-  # um marcador no lugar do token.
+  # How to configure an MCP client. Works for the real token (right after creation) and for the example
+  # with a placeholder instead of the token.
   def mcp_snippets(token) do
     url = AppWeb.Endpoint.url() <> "/mcp"
 
@@ -200,29 +211,32 @@ defmodule AppWeb.TokensLive do
     [
       {"Claude Code (terminal)",
        ~s(claude mcp add --transport http skeleton-app-vision #{url} --header "Authorization: Bearer #{token}")},
-      {"Cursor e clientes com URL + cabeçalhos (mcp.json)", json},
-      {"Claude Desktop (via mcp-remote)", desktop},
-      {"Qualquer outro cliente MCP",
-       "URL: #{url}\nTransporte: Streamable HTTP\nCabeçalho: Authorization: Bearer #{token}"}
+      {gettext("Cursor and clients with URL + headers (mcp.json)"), json},
+      {gettext("Claude Desktop (via mcp-remote)"), desktop},
+      {gettext("Any other MCP client"),
+       gettext("URL: %{url}\nTransport: Streamable HTTP\nHeader: Authorization: Bearer %{token}",
+         url: url,
+         token: token
+       )}
     ]
   end
 
-  defp first_error(%Ecto.Changeset{errors: [{_field, {message, _opts}} | _]}), do: message
-  defp first_error(_), do: "confira o endereço"
+  defp first_error(%Ecto.Changeset{errors: [{_field, error} | _]}), do: translate_error(error)
+  defp first_error(_), do: gettext("check the address")
 
-  # o endereço sem o esquema, para caber na linha (https://github.com/org/repo -> github.com/org/repo)
+  # the address without the scheme, to fit on the line (https://github.com/org/repo -> github.com/org/repo)
   defp repo_label(url), do: url |> Source.repository_href() |> String.replace(~r{^https?://}, "")
 
-  defp ago(nil), do: "nunca"
+  defp ago(nil), do: gettext("never")
 
   defp ago(%DateTime{} = at) do
     seconds = DateTime.diff(DateTime.utc_now(), at)
 
     cond do
-      seconds < 90 -> "agora há pouco"
-      seconds < 3600 -> "há #{div(seconds, 60)} min"
-      seconds < 86_400 -> "há #{div(seconds, 3600)} h"
-      true -> "há #{div(seconds, 86_400)} dias"
+      seconds < 90 -> gettext("just now")
+      seconds < 3600 -> gettext("%{count} min ago", count: div(seconds, 60))
+      seconds < 86_400 -> gettext("%{count} h ago", count: div(seconds, 3600))
+      true -> ngettext("%{count} day ago", "%{count} days ago", div(seconds, 86_400))
     end
   end
 
@@ -242,16 +256,17 @@ defmodule AppWeb.TokensLive do
 
       <main class="mx-auto max-w-[1240px] px-6 pb-24">
         <h1 class="max-w-[22ch] text-balance text-[2.2rem] font-semibold leading-[1.05] sm:text-[2.8rem]">
-          Tokens de acesso
+          {gettext("Access tokens")}
         </h1>
         <p class="mt-3 max-w-[62ch] text-base leading-relaxed text-v-muted">
-          Cadastre a aplicação e use o token na lib dela. O ambiente (dev, staging, production…) é a própria
-          lib que informa, então
-          <strong class="font-semibold text-v-ink">um token serve para todos os ambientes</strong>
-          da aplicação.
+          {gettext(
+            "Register the application and use the token in its lib. The lib itself reports the environment (dev, staging, production…), so"
+          )}
+          <strong class="font-semibold text-v-ink">{gettext("one token works for every environment")}</strong>
+          {gettext("of the application.")}
         </p>
 
-        <%!-- Token recém-criado: aparece uma vez --%>
+        <%!-- Freshly created token: shown once --%>
         <%!-- A dialog, so the token shows up wherever the person clicked. It only closes on the button. --%>
         <div
           :if={@revealed}
@@ -268,11 +283,15 @@ defmodule AppWeb.TokensLive do
             <div class="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h2 id="revealed-title" class="text-xl font-semibold">
-                  {if @revealed.rotated?, do: "Novo token de", else: "Token criado para"} {@revealed.name}
+                  {if @revealed.rotated?,
+                    do: gettext("New token for"),
+                    else: gettext("Token created for")} {@revealed.name}
                 </h2>
                 <p class="mt-1 max-w-[60ch] text-sm leading-relaxed opacity-75">
-                  <strong class="font-semibold">Copie agora: ele não será mostrado de novo.</strong>
-                  <span :if={@revealed.rotated?}>O token antigo já parou de valer; atualize as libs.</span>
+                  <strong class="font-semibold">{gettext("Copy it now: it will not be shown again.")}</strong>
+                  <span :if={@revealed.rotated?}>{gettext(
+                    "The old token no longer works; update the libs."
+                  )}</span>
                 </p>
               </div>
               <button
@@ -281,7 +300,7 @@ defmodule AppWeb.TokensLive do
                 phx-click="dismiss_token"
                 class="rounded-full border border-white/30 px-4 py-1.5 text-sm transition-colors duration-200 hover:bg-white/10"
               >
-                Já guardei
+                {gettext("I have saved it")}
               </button>
             </div>
 
@@ -299,9 +318,12 @@ defmodule AppWeb.TokensLive do
                 phx-update="ignore"
                 phx-mounted={JS.focus()}
                 data-copy={@revealed.token}
+                data-copied={gettext("Copied")}
+                data-failed={gettext("Select and copy")}
+                data-idle={gettext("Copy")}
                 class="shrink-0 rounded-xl bg-v-paper px-5 text-sm font-semibold text-v-ink transition-opacity duration-200 hover:opacity-90"
               >
-                <span data-label>Copiar</span>
+                <span data-label>{gettext("Copy")}</span>
               </button>
             </div>
 
@@ -316,9 +338,12 @@ defmodule AppWeb.TokensLive do
                     phx-hook=".CopyButton"
                     phx-update="ignore"
                     data-copy={text}
+                    data-copied={gettext("Copied")}
+                    data-failed={gettext("Select and copy")}
+                    data-idle={gettext("Copy")}
                     class="shrink-0 self-start rounded-xl border border-white/30 px-4 py-2.5 text-sm transition-colors duration-200 hover:bg-white/10"
                   >
-                    <span data-label>Copiar</span>
+                    <span data-label>{gettext("Copy")}</span>
                   </button>
                 </dd>
               </div>
@@ -326,11 +351,11 @@ defmodule AppWeb.TokensLive do
           </section>
         </div>
 
-        <%!-- Aplicações --%>
+        <%!-- Applications --%>
         <section id="sources-panel" aria-labelledby="sources-title" class="v-card mt-8 p-6">
-          <h2 id="sources-title" class="text-xl font-semibold">Aplicações</h2>
+          <h2 id="sources-title" class="text-xl font-semibold">{gettext("Applications")}</h2>
           <p class="mt-1 text-sm text-v-muted">
-            Cada aplicação tem um token, usado pela lib dela para enviar o inventário.
+            {gettext("Each application has one token, used by its lib to send the inventory.")}
           </p>
 
           <.form
@@ -342,8 +367,8 @@ defmodule AppWeb.TokensLive do
           >
             <.input
               field={@source_form[:name]}
-              label="Nome da aplicação"
-              placeholder="ex.: acme-api"
+              label={gettext("Application name")}
+              placeholder={gettext("e.g. acme-api")}
               autocomplete="off"
               class={field_class()}
               error_class={field_error_class()}
@@ -358,8 +383,8 @@ defmodule AppWeb.TokensLive do
             />
             <.input
               field={@source_form[:repository_url]}
-              label="Repositório (opcional)"
-              placeholder="https://github.com/skeleton-elixir/nome"
+              label={gettext("Repository (optional)")}
+              placeholder="https://github.com/skeleton-elixir/name"
               autocomplete="off"
               class={field_class()}
               error_class={field_error_class()}
@@ -369,11 +394,11 @@ defmodule AppWeb.TokensLive do
               type="submit"
               class="mt-[1.7rem] rounded-xl bg-v-ink px-5 py-2.5 text-[15px] font-semibold text-v-paper transition-opacity duration-200 hover:opacity-90"
             >
-              Criar e gerar token
+              {gettext("Create and generate token")}
             </button>
           </.form>
           <p class="mt-2 text-sm text-v-muted">
-            Repositório: só o link. Nenhuma senha ou token do GitHub é guardado.
+            {gettext("Repository: the link only. No GitHub password or token is stored.")}
           </p>
 
           <ul id="sources" phx-update="stream" class="mt-6 divide-y divide-v-hair">
@@ -381,7 +406,7 @@ defmodule AppWeb.TokensLive do
               id="sources-empty"
               class="hidden py-6 text-sm text-v-muted only:block"
             >
-              Nenhuma aplicação cadastrada ainda.
+              {gettext("No application registered yet.")}
             </li>
             <li :for={{dom_id, source} <- @streams.sources} id={dom_id} class="py-5">
               <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -412,8 +437,8 @@ defmodule AppWeb.TokensLive do
                       class="underline-offset-4 transition-colors duration-200 hover:text-v-ink hover:underline"
                     >
                       {if source.repository_url,
-                        do: "editar repositório",
-                        else: "adicionar repositório"}
+                        do: gettext("edit repository"),
+                        else: gettext("add repository")}
                     </button>
                   </p>
 
@@ -430,16 +455,16 @@ defmodule AppWeb.TokensLive do
                         type="text"
                         name="repository_url"
                         value={source.repository_url}
-                        placeholder="https://github.com/skeleton-elixir/nome"
+                        placeholder="https://github.com/skeleton-elixir/name"
                         autocomplete="off"
-                        aria-label={"Repositório de #{source.name}"}
+                        aria-label={gettext("Repository of %{name}", name: source.name)}
                         class={[field_class(), "py-2 text-sm"]}
                       />
                       <button
                         type="submit"
                         class="shrink-0 rounded-xl bg-v-ink px-5 text-sm font-semibold text-v-paper transition-opacity duration-200 hover:opacity-90"
                       >
-                        Salvar
+                        {gettext("Save")}
                       </button>
                     </form>
                   </div>
@@ -460,14 +485,14 @@ defmodule AppWeb.TokensLive do
                         aria-pressed={to_string(project.notify)}
                         aria-label={
                           if(project.notify,
-                            do: "Silenciar avisos de #{project.environment}",
-                            else: "Ligar avisos de #{project.environment}"
+                            do: gettext("Mute alerts for %{env}", env: project.environment),
+                            else: gettext("Turn on alerts for %{env}", env: project.environment)
                           )
                         }
                         title={
                           if(project.notify,
-                            do: "Avisos ligados. Clique para silenciar.",
-                            else: "Avisos silenciados. Clique para ligar."
+                            do: gettext("Alerts on. Click to mute."),
+                            else: gettext("Alerts muted. Click to turn on.")
                           )
                         }
                         class={[
@@ -487,7 +512,9 @@ defmodule AppWeb.TokensLive do
                       </button>
                     </li>
                     <li :if={source.projects == []} class="py-1 text-sm text-v-muted">
-                      Nenhum ambiente reportou ainda. Assim que a lib enviar, ele aparece aqui.
+                      {gettext(
+                        "No environment has reported yet. It shows up here as soon as the lib sends."
+                      )}
                     </li>
                   </ul>
                 </div>
@@ -498,20 +525,30 @@ defmodule AppWeb.TokensLive do
                     type="button"
                     phx-click="rotate_source"
                     phx-value-id={source.id}
-                    data-confirm={"Gerar um token novo para #{source.name}? O atual para de valer na hora."}
+                    data-confirm={
+                      gettext(
+                        "Generate a new token for %{name}? The current one stops working immediately.",
+                        name: source.name
+                      )
+                    }
                     class="rounded-full border border-v-hair px-4 py-1.5 text-sm transition-colors duration-200 hover:border-v-ink"
                   >
-                    Renovar token
+                    {gettext("Rotate token")}
                   </button>
                   <button
                     id={"delete-#{source.id}"}
                     type="button"
                     phx-click="delete_source"
                     phx-value-id={source.id}
-                    data-confirm={"Excluir #{source.name}? Apaga os ambientes, o inventário e os achados dela. Não dá para desfazer."}
+                    data-confirm={
+                      gettext(
+                        "Delete %{name}? This removes its environments, inventory and findings. It cannot be undone.",
+                        name: source.name
+                      )
+                    }
                     class="rounded-full border border-v-hair px-4 py-1.5 text-sm text-v-crit transition-colors duration-200 hover:border-v-crit"
                   >
-                    Excluir
+                    {gettext("Delete")}
                   </button>
                 </div>
               </div>
@@ -519,12 +556,13 @@ defmodule AppWeb.TokensLive do
           </ul>
         </section>
 
-        <%!-- Acesso de IA --%>
+        <%!-- AI access --%>
         <section id="agents-panel" aria-labelledby="agents-title" class="v-card mt-6 p-6">
-          <h2 id="agents-title" class="text-xl font-semibold">Acesso de IA (MCP)</h2>
+          <h2 id="agents-title" class="text-xl font-semibold">{gettext("AI access (MCP)")}</h2>
           <p class="mt-1 max-w-[64ch] text-sm leading-relaxed text-v-muted">
-            Para conectar uma IA (Claude, GPT…) ao skeleton-app-vision: ela consulta o inventário e grava achados. É outro token,
-            diferente do das aplicações, e <strong class="font-semibold text-v-ink">não é necessário para enviar dados</strong>.
+            {gettext(
+              "To connect an AI (Claude, GPT…) to skeleton-app-vision: it reads the inventory and records findings. This is a different token from the applications' one, and it"
+            )} <strong class="font-semibold text-v-ink">{gettext("is not needed to send data")}</strong>.
           </p>
 
           <.form
@@ -536,8 +574,8 @@ defmodule AppWeb.TokensLive do
           >
             <.input
               field={@agent_form[:name]}
-              label="Nome (para você reconhecer)"
-              placeholder="ex.: Claude do time"
+              label={gettext("Name (so you can recognize it)")}
+              placeholder={gettext("e.g. Team Claude")}
               autocomplete="off"
               class={field_class()}
               error_class={field_error_class()}
@@ -545,8 +583,8 @@ defmodule AppWeb.TokensLive do
             <.input
               field={@agent_form[:scope]}
               type="select"
-              label="Permissão"
-              options={[{"Leitura e gravação", "write"}, {"Somente leitura", "read"}]}
+              label={gettext("Permission")}
+              options={[{gettext("Read and write"), "write"}, {gettext("Read only"), "read"}]}
               class={[field_class(), "v-select"]}
               error_class={field_error_class()}
             />
@@ -555,7 +593,7 @@ defmodule AppWeb.TokensLive do
               type="submit"
               class="mt-[1.7rem] rounded-xl bg-v-ink px-5 py-2.5 text-[15px] font-semibold text-v-paper transition-opacity duration-200 hover:opacity-90"
             >
-              Criar acesso
+              {gettext("Create access")}
             </button>
           </.form>
 
@@ -564,16 +602,20 @@ defmodule AppWeb.TokensLive do
             class="mt-5 rounded-2xl border border-v-hair bg-v-sunk/60 px-5 py-4"
           >
             <summary class="cursor-pointer text-[15px] font-semibold">
-              Como configurar uma IA (exemplos)
+              {gettext("How to configure an AI (examples)")}
             </summary>
             <p class="mt-3 max-w-[64ch] text-sm leading-relaxed text-v-muted">
-              O servidor MCP do skeleton-app-vision usa
+              {gettext("The skeleton-app-vision MCP server uses")}
               <strong class="font-semibold text-v-ink">Streamable HTTP</strong>
-              com o token no cabeçalho <code class="font-mono text-v-ink">Authorization: Bearer</code>. Troque
-              <code class="font-mono text-v-ink">SEU_TOKEN</code> pelo token do acesso que você criou.
+              {gettext("with the token in the header")} <code class="font-mono text-v-ink">Authorization: Bearer</code>. {gettext(
+                "Replace"
+              )}
+              <code class="font-mono text-v-ink">YOUR_TOKEN</code> {gettext(
+                "with the token of the access you created."
+              )}
             </p>
             <dl class="mt-4 space-y-4">
-              <div :for={{{label, text}, i} <- Enum.with_index(mcp_snippets("SEU_TOKEN"))}>
+              <div :for={{{label, text}, i} <- Enum.with_index(mcp_snippets("YOUR_TOKEN"))}>
                 <dt class="text-xs font-semibold uppercase tracking-wider text-v-muted">{label}</dt>
                 <dd class="mt-1.5 flex items-stretch gap-2">
                   <pre class="v-scroll min-w-0 flex-1 select-all overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-v-ink px-4 py-3 font-mono text-[13px] leading-relaxed text-v-paper">{text}</pre>
@@ -583,30 +625,36 @@ defmodule AppWeb.TokensLive do
                     phx-hook=".CopyButton"
                     phx-update="ignore"
                     data-copy={text}
+                    data-copied={gettext("Copied")}
+                    data-failed={gettext("Select and copy")}
+                    data-idle={gettext("Copy")}
                     class="shrink-0 self-start rounded-xl border border-v-hair bg-v-paper px-4 py-2.5 text-sm transition-colors duration-200 hover:border-v-ink"
                   >
-                    <span data-label>Copiar</span>
+                    <span data-label>{gettext("Copy")}</span>
                   </button>
                 </dd>
               </div>
             </dl>
             <p class="mt-4 max-w-[64ch] text-sm leading-relaxed text-v-muted">
-              O servidor também oferece a skill
+              {gettext("The server also offers the skill")}
               <code class="font-mono text-v-ink">skeleton-app-vision-security-review</code>
-              para clientes que suportam skills por MCP, e as ferramentas <code class="font-mono text-v-ink">list_applications</code>,
+              {gettext("to clients that support skills over MCP, and the tools")} <code class="font-mono text-v-ink">list_applications</code>,
               <code class="font-mono text-v-ink">list_findings</code>
-              e <code class="font-mono text-v-ink">submit_findings</code>, entre outras.
+              {gettext("and")} <code class="font-mono text-v-ink">submit_findings</code>, {gettext(
+                "among others."
+              )}
             </p>
           </details>
 
           <p class="mt-4 text-sm text-v-muted">
-            O token completo só aparece <strong class="font-semibold text-v-ink">no momento em que é criado</strong>;
-            depois fica só o prefixo. Se perder, use <strong class="font-semibold text-v-ink">Renovar token</strong>.
+            {gettext("The full token is only shown")} <strong class="font-semibold text-v-ink">{gettext("when it is created")}</strong>; {gettext(
+              "after that only the prefix remains. If you lose it, use"
+            )} <strong class="font-semibold text-v-ink">{gettext("Rotate token")}</strong>.
           </p>
 
           <ul id="agents" phx-update="stream" class="mt-4 divide-y divide-v-hair">
             <li id="agents-empty" class="hidden py-6 text-sm text-v-muted only:block">
-              Nenhum acesso de IA criado.
+              {gettext("No AI access created.")}
             </li>
             <li
               :for={{dom_id, agent} <- @streams.agents}
@@ -621,16 +669,20 @@ defmodule AppWeb.TokensLive do
                     id={"agent-scope-#{agent.id}"}
                     class="rounded-md bg-v-sunk px-2 py-0.5 text-xs text-v-muted"
                   >
-                    {if agent.scope == "read", do: "somente leitura", else: "leitura e gravação"}
+                    {if agent.scope == "read",
+                      do: gettext("read only"),
+                      else: gettext("read and write")}
                   </span>
                   <span
                     :if={agent.revoked_at}
                     class="rounded-md bg-v-crit/10 px-2 py-0.5 text-xs font-semibold text-v-crit"
                   >
-                    revogado
+                    {gettext("revoked")}
                   </span>
                 </p>
-                <p class="mt-1 text-sm text-v-muted">Último uso: {ago(agent.last_used_at)}</p>
+                <p class="mt-1 text-sm text-v-muted">
+                  {gettext("Last used:")} {ago(agent.last_used_at)}
+                </p>
               </div>
               <div :if={!agent.revoked_at} class="flex gap-2">
                 <button
@@ -638,20 +690,29 @@ defmodule AppWeb.TokensLive do
                   type="button"
                   phx-click="rotate_agent"
                   phx-value-id={agent.id}
-                  data-confirm={"Gerar um token novo para #{agent.name}? O atual para de valer na hora e a IA precisa ser reconfigurada."}
+                  data-confirm={
+                    gettext(
+                      "Generate a new token for %{name}? The current one stops working immediately and the AI must be reconfigured.",
+                      name: agent.name
+                    )
+                  }
                   class="rounded-full border border-v-hair px-4 py-1.5 text-sm transition-colors duration-200 hover:border-v-ink"
                 >
-                  Renovar token
+                  {gettext("Rotate token")}
                 </button>
                 <button
                   id={"revoke-#{agent.id}"}
                   type="button"
                   phx-click="revoke_agent"
                   phx-value-id={agent.id}
-                  data-confirm={"Revogar o acesso de #{agent.name}? A IA perde o acesso na hora."}
+                  data-confirm={
+                    gettext("Revoke %{name}'s access? The AI loses access immediately.",
+                      name: agent.name
+                    )
+                  }
                   class="rounded-full border border-v-hair px-4 py-1.5 text-sm text-v-crit transition-colors duration-200 hover:border-v-crit"
                 >
-                  Revogar
+                  {gettext("Revoke")}
                 </button>
               </div>
             </li>
@@ -666,11 +727,11 @@ defmodule AppWeb.TokensLive do
               const label = this.el.querySelector("[data-label]")
               try {
                 await navigator.clipboard.writeText(this.el.dataset.copy)
-                label.textContent = "Copiado"
+                label.textContent = this.el.dataset.copied
               } catch (_error) {
-                label.textContent = "Selecione e copie"
+                label.textContent = this.el.dataset.failed
               }
-              setTimeout(() => (label.textContent = "Copiar"), 1800)
+              setTimeout(() => (label.textContent = this.el.dataset.idle), 1800)
             })
           }
         }

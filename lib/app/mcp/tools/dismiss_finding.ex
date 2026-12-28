@@ -1,8 +1,8 @@
 defmodule App.Mcp.Tools.DismissFinding do
   @moduledoc """
-  Descarta um achado que NÃO é um problema real (falso positivo, função não alcançável, risco aceito).
-  O motivo é obrigatório e fica registrado em seu nome. Para algo que foi corrigido, não use: o status
-  `resolved` vem sozinho quando a aplicação sobe com a versão nova.
+  Dismisses a finding that is NOT a real problem (false positive, unreachable function, accepted risk).
+  The reason is required and is recorded under your name. Do not use it for something that was fixed: the
+  `resolved` status comes on its own when the application is deployed with the new version.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -10,15 +10,15 @@ defmodule App.Mcp.Tools.DismissFinding do
   alias App.Mcp.Tool
 
   schema do
-    field :application, :string, required: true, description: "Nome da aplicação"
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
-    field :finding_id, :string, required: true, description: "id do achado (veja list_findings)"
+    field :application, :string, required: true, description: "Application name"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
+    field :finding_id, :string, required: true, description: "Finding id (see list_findings)"
 
     field :reason, :string,
       required: true,
       min_length: 5,
       max_length: 1000,
-      description: "Por que descartar"
+      description: "Why it is being dismissed"
   end
 
   @impl true
@@ -29,8 +29,8 @@ defmodule App.Mcp.Tools.DismissFinding do
          {:ok, finding} <- Findings.dismiss(finding, Tool.agent_name(frame), params.reason) do
       {:ok, Findings.summary(finding)}
     else
-      nil -> {:error, "Achado não encontrado nesta aplicação."}
-      {:error, %Ecto.Changeset{}} -> {:error, "Não foi possível descartar o achado."}
+      nil -> {:error, "Finding not found in this application."}
+      {:error, %Ecto.Changeset{}} -> {:error, "Could not dismiss the finding."}
       {:error, _} = error -> error
     end
     |> Tool.reply(frame)

@@ -1,9 +1,9 @@
 defmodule App.Mcp.Tools.SaveSolution do
   @moduledoc """
-  Grava COMO RESOLVER um achado: o que você descobriu (passos, comandos, mudanças no código, cuidados na
-  atualização, link da fonte). Fica registrado em seu nome, aparece na tela e em `list_findings`, e vale
-  para o mesmo pacote e vulnerabilidade nas outras aplicações. Enviar de novo substitui o texto.
-  Não grave senhas, tokens nem valores de configuração. Exige acesso com permissão de gravação.
+  Records HOW TO FIX a finding: what you found out (steps, commands, code changes, upgrade caveats,
+  source link). It is recorded under your name, shows up on screen and in `list_findings`, and applies to
+  the same package and vulnerability in the other applications. Sending again replaces the text.
+  Do not record passwords, tokens or configuration values. Requires an access with write permission.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -11,15 +11,15 @@ defmodule App.Mcp.Tools.SaveSolution do
   alias App.Mcp.Tool
 
   schema do
-    field :application, :string, required: true, description: "Nome da aplicação"
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
-    field :finding_id, :string, required: true, description: "id do achado (veja list_findings)"
+    field :application, :string, required: true, description: "Application name"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
+    field :finding_id, :string, required: true, description: "Finding id (see list_findings)"
 
     field :solution, :string,
       required: true,
       min_length: 10,
       max_length: 4000,
-      description: "Como resolver, em português"
+      description: "How to fix it, in the user's language"
   end
 
   @impl true
@@ -31,7 +31,7 @@ defmodule App.Mcp.Tools.SaveSolution do
            Findings.save_solution(finding, Tool.agent_name(frame), params.solution) do
       {:ok, Map.put(Findings.summary(finding), :applied_to_findings, total)}
     else
-      nil -> {:error, "Achado não encontrado nesta aplicação."}
+      nil -> {:error, "Finding not found in this application."}
       {:error, _} = error -> error
     end
     |> Tool.reply(frame)

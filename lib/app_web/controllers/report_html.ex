@@ -15,7 +15,7 @@ defmodule AppWeb.ReportHTML do
   def findings(assigns) do
     ~H"""
     <!DOCTYPE html>
-    <html lang="pt-BR">
+    <html lang={AppWeb.Gettext.html_lang()}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,7 +40,7 @@ defmodule AppWeb.ReportHTML do
             do: "#{@project.name} (#{@project.environment})",
             else: gettext("All applications")} · {length(@findings)} · {Calendar.strftime(
             @generated_at,
-            "%d/%m/%Y %H:%M UTC"
+            gettext("%Y-%m-%d %H:%M UTC")
           )}
         </p>
 

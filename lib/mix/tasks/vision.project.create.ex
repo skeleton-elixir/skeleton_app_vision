@@ -1,9 +1,9 @@
 defmodule Mix.Tasks.Vision.Project.Create do
-  @shortdoc "Cadastra uma aplicação e imprime o token da lib"
+  @shortdoc "Registers an application and prints the lib token"
   @moduledoc """
-  Cadastra uma aplicação e imprime o token que a lib dela usa para enviar dados. O ambiente
-  (dev, staging, production...) vem da própria lib; um token serve para todos os ambientes.
-  O token só aparece agora; no banco fica apenas o hash.
+  Registers an application and prints the token its lib uses to send data. The environment
+  (dev, staging, production...) comes from the lib itself; one token works for every environment.
+  The token is shown only now; the database keeps only the hash.
 
       mix vision.project.create acme-api --stack elixir
 
@@ -20,15 +20,15 @@ defmodule Mix.Tasks.Vision.Project.Create do
     case App.Inventory.create_source(%{name: name, stack: opts[:stack] || "elixir"}) do
       {:ok, source, token} ->
         Mix.shell().info("""
-        Aplicação criada: #{source.name} (#{source.stack})
+        Application created: #{source.name} (#{source.stack})
 
-        Token da lib (guarde agora, não será mostrado de novo):
+        Lib token (save it now, it will not be shown again):
 
             #{token}
         """)
 
       {:error, changeset} ->
-        Mix.raise("Não foi possível criar: #{inspect(changeset.errors)}")
+        Mix.raise("Could not create: #{inspect(changeset.errors)}")
     end
   end
 end

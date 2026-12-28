@@ -10,7 +10,8 @@ defmodule App.Repo.Migrations.CreateInventory do
       add :token_hash, :string, null: false
       add :token_prefix, :string, null: false
       add :last_seen_at, :utc_datetime
-      # sem FK: projects e snapshots se referenciam e o SQLite não altera constraints depois
+
+      # no FK: projects and snapshots reference each other and SQLite cannot alter constraints later
       add :current_snapshot_id, :binary_id
 
       timestamps(type: :utc_datetime)

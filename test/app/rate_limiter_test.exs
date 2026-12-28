@@ -3,8 +3,8 @@ defmodule App.RateLimiterTest do
 
   alias App.RateLimiter
 
-  test "conta por chave e bloqueia acima do limite, informando quando tentar de novo" do
-    key = {:teste, System.unique_integer()}
+  test "counts per key and blocks above the limit, telling when to retry" do
+    key = {:test, System.unique_integer()}
 
     assert {:ok, 1} = RateLimiter.hit(key, 2, 60)
     assert {:ok, 0} = RateLimiter.hit(key, 2, 60)
@@ -12,9 +12,9 @@ defmodule App.RateLimiterTest do
     assert retry in 1..60
   end
 
-  test "chaves diferentes não se misturam" do
-    a = {:teste, System.unique_integer()}
-    b = {:teste, System.unique_integer()}
+  test "different keys are not mixed" do
+    a = {:test, System.unique_integer()}
+    b = {:test, System.unique_integer()}
 
     assert {:ok, 0} = RateLimiter.hit(a, 1, 60)
     assert {:error, _} = RateLimiter.hit(a, 1, 60)

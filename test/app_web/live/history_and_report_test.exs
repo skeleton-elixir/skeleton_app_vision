@@ -25,15 +25,15 @@ defmodule AppWeb.HistoryAndReportTest do
   test "history shows the change and the previous state", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/history")
 
-    assert html =~ "Atualizados"
-    html = view |> element("button", "Ver como estava antes") |> render_click()
+    assert html =~ "Updated"
+    html = view |> element("button", "See how it was before") |> render_click()
     assert html =~ "1.0.0"
   end
 
   test "the report is printable", %{conn: conn, project: project} do
     html = conn |> get(~p"/findings/report?#{[app: project.id]}") |> html_response(200)
 
-    assert html =~ "Salvar em PDF"
+    assert html =~ "Save as PDF"
     assert html =~ project.name
   end
 end

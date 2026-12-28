@@ -1,5 +1,5 @@
 defmodule AppWeb.OAuthController do
-  @moduledoc "Endpoints do OAuth do MCP. Ver `App.OAuth`."
+  @moduledoc "Endpoints of the MCP OAuth. See `App.OAuth`."
   use AppWeb, :controller
 
   alias App.OAuth

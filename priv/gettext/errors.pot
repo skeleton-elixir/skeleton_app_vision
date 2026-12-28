@@ -107,3 +107,47 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#: lib/app/inventory/source.ex:43
+#, elixir-autogen, elixir-format
+msgid "an application with this name already exists"
+msgstr ""
+
+#: lib/app_web/live/settings_live.ex:123
+#, elixir-autogen, elixir-format
+msgid "enter from 1 to 720 hours"
+msgstr ""
+
+#: lib/app/agents/agent_token.ex:36
+#, elixir-autogen, elixir-format
+msgid "is not a valid permission"
+msgstr ""
+
+#: lib/app/inventory/source.ex:38
+#, elixir-autogen, elixir-format
+msgid "is not a valid stack"
+msgstr ""
+
+#: lib/app/agents/agent_token.ex:34
+#: lib/app/inventory/source.ex:36
+#, elixir-autogen, elixir-format
+msgid "is required"
+msgstr ""
+
+#: lib/app/agents/agent_token.ex:43
+#: lib/app/inventory/source.ex:80
+#, elixir-autogen, elixir-format
+msgid "must be at most %{count} characters"
+msgid_plural "must be at most %{count} characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/app_web/live/settings_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "use the full webhook address (https://…)"
+msgstr ""
+
+#: lib/app/inventory/source.ex:69
+#, elixir-autogen, elixir-format
+msgid "use the repository address, like https://github.com/skeleton-elixir/name (no username or password in the URL)"
+msgstr ""

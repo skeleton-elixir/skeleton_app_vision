@@ -1,6 +1,7 @@
 defmodule App.Agents.AgentToken do
-  @moduledoc "Token Bearer de um agente externo (Claude, GPT, interno...) que acessa o MCP. Só o hash é guardado."
+  @moduledoc "Bearer token of an external agent (Claude, GPT, in-house...) that accesses MCP. Only the hash is stored."
   use Ecto.Schema
+  use Gettext, backend: AppWeb.Gettext
   import Ecto.Changeset
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -13,7 +14,7 @@ defmodule App.Agents.AgentToken do
     field :last_used_at, :utc_datetime
     field :revoked_at, :utc_datetime
     field :scope, :string, default: "write"
-    # Só nos acessos autorizados por OAuth (ver `App.OAuth`).
+    # Only for accesses authorized through OAuth (see `App.OAuth`).
     field :client_id, :string
     field :expires_at, :utc_datetime
     field :refresh_hash, :string
@@ -30,8 +31,21 @@ defmodule App.Agents.AgentToken do
   def changeset(token, attrs) do
     token
     |> cast(attrs, [:name, :scope])
-    |> validate_required([:name], message: "obrigatório")
-    |> validate_inclusion(:scope, @scopes, message: "permissão inválida")
-    |> validate_length(:name, max: 100, message: "no máximo 100 caracteres")
+    |> validate_required([:name], message: dgettext_noop("errors", "is required"))
+    |> validate_inclusion(:scope, @scopes,
+      message: dgettext_noop("errors", "is not a valid permission")
+    )
+    |> validate_length(:name, max: 100, message: max_length_message())
+  end
+
+  defp max_length_message do
+    {msgid, _plural} =
+      dngettext_noop(
+        "errors",
+        "must be at most %{count} characters",
+        "must be at most %{count} characters"
+      )
+
+    msgid
   end
 end

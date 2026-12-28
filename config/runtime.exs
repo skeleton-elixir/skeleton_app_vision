@@ -39,7 +39,12 @@ if config_env() == :dev do
     ]
 end
 
-# Aviso ativo (opcional): URL de um webhook de entrada (Slack, Discord, n8n...).
+# Language of the panel, alerts and server-written notes: "en" (default) or "pt_BR".
+if config_env() != :test and System.get_env("APP_LOCALE") == "pt_BR" do
+  config :gettext, :default_locale, "pt_BR"
+end
+
+# Active alert (optional): URL of an incoming webhook (Slack, Discord, n8n...).
 if url = System.get_env("NOTIFY_WEBHOOK_URL") do
   config :app, :notify_webhook_url, url
 end

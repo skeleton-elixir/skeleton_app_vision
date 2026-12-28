@@ -1,7 +1,7 @@
 defmodule App.Inventory.Project do
   @moduledoc """
-  Um ambiente de uma aplicação (uma "linha" do mapa): `acme-api` em `production`, `acme-api` em
-  `staging`... Nasce sozinho quando a lib reporta um ambiente novo com o token da aplicação.
+  An environment of an application (a "line" on the map): `acme-api` in `production`, `acme-api` in
+  `staging`... It is created when the lib reports a new environment with the application's token.
   """
   use Ecto.Schema
 
@@ -27,13 +27,13 @@ defmodule App.Inventory.Project do
 
   def environment_format, do: @environment_format
 
-  # Ambientes de desenvolvimento nascem silenciados: o notebook fechado não é uma aplicação fora do ar.
+  # Development environments start muted: a closed laptop is not an application that is down.
   @quiet_environments ~w(dev development test local)
 
-  @doc "Se um ambiente novo deve nascer com os avisos ligados."
+  @doc "Whether a new environment should start with alerts on."
   def notify_by_default?(environment), do: environment not in @quiet_environments
 
-  @doc "Normaliza o nome de um ambiente (minúsculas, sem espaços nas pontas). `nil` se for inválido."
+  @doc "Normalizes an environment name (lowercase, trimmed). `nil` if invalid."
   def normalize_environment(nil), do: "production"
 
   def normalize_environment(value) when is_binary(value) do

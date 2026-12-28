@@ -1,7 +1,7 @@
 defmodule App.Inventory.Fingerprint do
   @moduledoc """
-  Impressão digital do inventário: muda se (e só se) mudar o SO, o runtime ou
-  alguma versão. Calculada no servidor, para não depender de cada lib.
+  Fingerprint of the inventory: changes if (and only if) the OS, the runtime or
+  some version changes. Computed on the server, so it does not depend on each lib.
   """
 
   def compute(%{os: os, runtime: runtime, components: components}) do

@@ -1,7 +1,7 @@
 defmodule AppWeb.Plugs.RateLimit do
   @moduledoc """
-  Limita requisições por minuto. `by: :ip` vale antes da autenticação (barra enxurrada de tokens falsos);
-  `by: :token` vale depois, por token (Authorization). Os limites vêm de `config :app, :rate_limits`.
+  Limits requests per minute. `by: :ip` applies before authentication (stops floods of fake tokens);
+  `by: :token` applies after it, per token (Authorization). Limits come from `config :app, :rate_limits`.
   """
   import Plug.Conn
 
@@ -43,8 +43,8 @@ defmodule AppWeb.Plugs.RateLimit do
     conn |> get_req_header("authorization") |> List.first() |> to_string() |> hash()
   end
 
-  # Atrás de um proxy reverso, o IP real vem em x-forwarded-for. O proxy ACRESCENTA o IP de quem conectou no fim da
-  # lista; o começo pode ser forjado pelo cliente, então vale o último valor.
+  # Behind a reverse proxy the real IP comes in x-forwarded-for. The proxy APPENDS the IP of whoever connected to the end of
+  # the list; the beginning can be forged by the client, so the last value wins.
   defp identity(conn, :ip) do
     case get_req_header(conn, "x-forwarded-for") do
       [_ | _] = values ->

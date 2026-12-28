@@ -1,9 +1,9 @@
 defmodule App.Mcp.Tools.FindApplicationByRepository do
   @moduledoc """
-  Descobre qual aplicação do skeleton-app-vision corresponde a um repositório. Útil quando você está DENTRO da pasta
-  de uma aplicação (por exemplo, o Claude Code rodando no projeto): pegue o endereço com
-  `git remote get-url origin` e passe aqui. Aceita https, ssh, com ou sem `.git`. Devolve o nome da
-  aplicação e os ambientes, que você usa nas demais ferramentas (`list_findings`, `get_application`...).
+  Finds which skeleton-app-vision application corresponds to a repository. Useful when you are INSIDE an
+  application's folder (for example, Claude Code running in the project): get the address with
+  `git remote get-url origin` and pass it here. Accepts https, ssh, with or without `.git`. Returns the
+  application name and the environments, which you use in the other tools (`list_findings`, `get_application`...).
   """
   use Anubis.Server.Component, type: :tool
 
@@ -13,7 +13,7 @@ defmodule App.Mcp.Tools.FindApplicationByRepository do
   schema do
     field :repository, :string,
       required: true,
-      description: "Endereço do repositório (saída de `git remote get-url origin`)"
+      description: "Repository address (output of `git remote get-url origin`)"
   end
 
   @impl true
@@ -33,7 +33,7 @@ defmodule App.Mcp.Tools.FindApplicationByRepository do
     hint =
       if matches == [],
         do:
-          "Nenhuma aplicação cadastrada com esse repositório. Peça para registrar o link na tela Tokens, ou use list_applications."
+          "No application is registered with this repository. Ask to register the link on the Tokens screen, or use list_applications."
 
     Tool.reply({:ok, %{repository: params.repository, matches: matches, hint: hint}}, frame)
   end

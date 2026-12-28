@@ -1,11 +1,12 @@
 defmodule App.StaleWatcher do
   @moduledoc """
-  Avisa quando uma aplicação Elixir para de reportar. A lib Elixir manda um sinal de vida a cada 15 minutos;
-  silêncio por horas significa app fora do ar ou lib quebrada. Só vale para Elixir: as libs de React rodam
-  no build, então ficam semanas sem reportar por motivo nenhum. Cada parada gera um aviso só; quando a
-  aplicação volta, o marcador é limpo.
+  Alerts when an Elixir application stops reporting. The Elixir lib sends a heartbeat every 15 minutes;
+  hours of silence mean the app is down or the lib is broken. Elixir only: the React libs run at build
+  time, so they go weeks without reporting for no reason. Each outage produces a single alert; when the
+  application comes back, the marker is cleared.
   """
   use GenServer
+  use Gettext, backend: AppWeb.Gettext
 
   import Ecto.Query
 
@@ -26,7 +27,7 @@ defmodule App.StaleWatcher do
 
   @impl true
   def handle_info(:check, state) do
-    # Uma falha aqui nunca derruba nada: o pior caso é não avisar nesta rodada.
+    # A failure here never takes anything down: the worst case is no alert this round.
     try do
       check()
     rescue
@@ -37,7 +38,7 @@ defmodule App.StaleWatcher do
     {:noreply, state}
   end
 
-  @doc "Confere agora e avisa. Devolve quantas aplicações foram avisadas."
+  @doc "Checks now and alerts. Returns how many applications were alerted."
   def check(now \\ DateTime.utc_now()) do
     hours = App.Settings.stale_after_hours()
     limit = DateTime.add(now, -hours * 3600, :second)
@@ -69,7 +70,14 @@ defmodule App.StaleWatcher do
   defp message(project, now) do
     hours = div(DateTime.diff(now, project.last_seen_at, :second), 3600)
 
-    "⚠️ #{project.name} (#{project.environment}) não reporta há #{hours} h. " <>
-      "Pode estar fora do ar, ou a lib do skeleton-app-vision parou. #{AppWeb.Endpoint.url()}/"
+    "⚠️ " <>
+      gettext("%{name} (%{environment}) has not reported for %{hours} h.",
+        name: project.name,
+        environment: project.environment,
+        hours: hours
+      ) <>
+      " " <>
+      gettext("It may be down, or the skeleton-app-vision lib may have stopped.") <>
+      " #{AppWeb.Endpoint.url()}/"
   end
 end

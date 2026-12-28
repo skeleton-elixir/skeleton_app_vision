@@ -19,7 +19,7 @@ defmodule App.Repo.Migrations.AddOauth do
       add :expires_at, :utc_datetime, null: false
     end
 
-    # Um acesso autorizado por OAuth é um agent_token que expira e se renova.
+    # An access authorized through OAuth is an agent_token that expires and renews itself.
     alter table(:agent_tokens) do
       add :client_id, :string
       add :expires_at, :utc_datetime

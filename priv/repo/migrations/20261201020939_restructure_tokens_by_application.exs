@@ -1,9 +1,9 @@
 defmodule App.Repo.Migrations.RestructureTokensByApplication do
   use Ecto.Migration
 
-  # Antes: o token era de cada (nome + ambiente). Agora: o token é da aplicação ("source"), e cada
-  # ambiente que ela reporta vira um projeto. Os dados existentes são preservados: cada nome vira uma
-  # aplicação com o token do primeiro projeto daquele nome.
+  # Before: there was one token per (name + environment). Now: the token belongs to the application ("source"), and
+  # each environment it reports becomes a project. Existing data is preserved: each name becomes an
+  # application with the token of the first project of that name.
   def up do
     create table(:sources, primary_key: false) do
       add :id, :binary_id, primary_key: true
@@ -42,6 +42,6 @@ defmodule App.Repo.Migrations.RestructureTokensByApplication do
   end
 
   def down do
-    raise Ecto.MigrationError, message: "restructure_tokens_by_application não tem volta"
+    raise Ecto.MigrationError, message: "restructure_tokens_by_application cannot be rolled back"
   end
 end

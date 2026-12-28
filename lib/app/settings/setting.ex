@@ -1,5 +1,5 @@
 defmodule App.Settings.Setting do
-  @moduledoc "Uma configuração do skeleton-app-vision (chave e valor), editável pela tela de Configurações."
+  @moduledoc "A skeleton-app-vision setting (key and value), editable on the Settings screen."
   use Ecto.Schema
 
   @primary_key {:key, :string, autogenerate: false}

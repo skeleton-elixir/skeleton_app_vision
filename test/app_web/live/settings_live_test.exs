@@ -5,7 +5,7 @@ defmodule AppWeb.SettingsLiveTest do
 
   alias App.{Notifier, Settings}
 
-  @url "https://hooks.slack.com/services/T000/B000/segredo1234"
+  @url "https://hooks.slack.com/services/T000/B000/secret1234"
 
   setup do
     test = self()
@@ -32,14 +32,14 @@ defmodule AppWeb.SettingsLiveTest do
     )
   end
 
-  test "a engrenagem do cabeçalho leva às configurações", %{conn: conn} do
+  test "the header gear leads to the settings", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
 
     view |> element("#nav-settings") |> render_click()
     assert_redirect(view, ~p"/settings")
   end
 
-  test "sem webhook, avisa que não há avisos", %{conn: conn} do
+  test "without a webhook, says there are no alerts", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
     assert has_element?(view, "#webhook-none")
@@ -47,7 +47,7 @@ defmodule AppWeb.SettingsLiveTest do
     assert has_element?(view, "#webhook-howto")
   end
 
-  test "salva o webhook, mostra só mascarado e o usa nos avisos", %{conn: conn} do
+  test "saves the webhook, shows it only masked and uses it for alerts", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
     view |> form("#settings-form", settings: form_params(%{webhook_url: @url})) |> render_submit()
@@ -55,25 +55,25 @@ defmodule AppWeb.SettingsLiveTest do
     assert Settings.webhook_url() == @url
     assert has_element?(view, "#webhook-current", "hooks.slack.com")
     assert has_element?(view, "#webhook-current", "1234")
-    refute render(view) =~ "segredo1234"
+    refute render(view) =~ "secret1234"
 
-    Notifier.notify("olá")
-    assert_received {:webhook, "hooks.slack.com", %{"text" => "olá"}}
+    Notifier.notify("hello")
+    assert_received {:webhook, "hooks.slack.com", %{"text" => "hello"}}
   end
 
-  test "URL inválida é recusada e não grava", %{conn: conn} do
+  test "an invalid URL is rejected and not stored", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
     html =
       view
-      |> form("#settings-form", settings: form_params(%{webhook_url: "isso não é url"}))
+      |> form("#settings-form", settings: form_params(%{webhook_url: "this is not a url"}))
       |> render_submit()
 
-    assert html =~ "use o endereço completo do webhook"
+    assert html =~ "use the full webhook address"
     assert Settings.webhook_url() == nil
   end
 
-  test "deixar a URL em branco mantém a atual", %{conn: conn} do
+  test "leaving the URL blank keeps the current one", %{conn: conn} do
     Settings.put("webhook_url", @url)
     {:ok, view, _html} = live(conn, ~p"/settings")
 
@@ -86,7 +86,7 @@ defmodule AppWeb.SettingsLiveTest do
     assert Settings.notify_findings?()
   end
 
-  test "horas fora de 1 a 720 são recusadas", %{conn: conn} do
+  test "hours outside 1 to 720 are rejected", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
     html =
@@ -94,7 +94,7 @@ defmodule AppWeb.SettingsLiveTest do
       |> form("#settings-form", settings: form_params(%{stale_after_hours: "0"}))
       |> render_submit()
 
-    assert html =~ "informe de 1 a 720 horas"
+    assert html =~ "enter from 1 to 720 hours"
 
     view
     |> form("#settings-form", settings: form_params(%{stale_after_hours: "12"}))
@@ -103,27 +103,27 @@ defmodule AppWeb.SettingsLiveTest do
     assert Settings.stale_after_hours() == 12
   end
 
-  test "mensagem de teste usa a URL digitada, mesmo antes de salvar", %{conn: conn} do
+  test "the test message uses the typed URL, even before saving", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
     view |> form("#settings-form", settings: form_params(%{webhook_url: @url})) |> render_change()
     view |> element("#test-webhook") |> render_click()
 
     assert_received {:webhook, "hooks.slack.com", %{"text" => text}}
-    assert text =~ "Teste do skeleton-app-vision"
+    assert text =~ "skeleton-app-vision test"
     assert Settings.webhook_url() == nil
   end
 
-  test "teste sem nenhum webhook explica o problema", %{conn: conn} do
+  test "testing without any webhook explains the problem", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
     html = view |> element("#test-webhook") |> render_click()
 
-    assert html =~ "Nenhum webhook configurado"
+    assert html =~ "No webhook configured"
     refute_received {:webhook, _, _}
   end
 
-  test "teste com webhook que falha mostra o erro", %{conn: conn} do
+  test "testing a failing webhook shows the error", %{conn: conn} do
     Req.Test.stub(Notifier, fn conn -> Plug.Conn.send_resp(conn, 404, "no_service") end)
     Settings.put("webhook_url", @url)
     {:ok, view, _html} = live(conn, ~p"/settings")
@@ -133,7 +133,7 @@ defmodule AppWeb.SettingsLiveTest do
     assert html =~ "HTTP 404"
   end
 
-  test "remover o webhook para os avisos", %{conn: conn} do
+  test "removing the webhook stops the alerts", %{conn: conn} do
     Settings.put("webhook_url", @url)
     {:ok, view, _html} = live(conn, ~p"/settings")
 
@@ -143,7 +143,7 @@ defmodule AppWeb.SettingsLiveTest do
     assert has_element?(view, "#webhook-none")
   end
 
-  test "a variável da stack vale quando nada foi salvo na tela", %{conn: conn} do
+  test "the stack variable applies when nothing was saved on screen", %{conn: conn} do
     Application.put_env(:app, :notify_webhook_url, @url)
     on_exit(fn -> Application.delete_env(:app, :notify_webhook_url) end)
 
@@ -153,7 +153,7 @@ defmodule AppWeb.SettingsLiveTest do
     refute has_element?(view, "#remove-webhook")
   end
 
-  test "interruptor desligado impede o aviso de achado", %{conn: _conn} do
+  test "a switched-off toggle prevents the finding alert", %{conn: _conn} do
     Settings.put("webhook_url", @url)
     Settings.put("notify_findings", "false")
 
@@ -174,7 +174,7 @@ defmodule AppWeb.SettingsLiveTest do
           ecosystem: "hex",
           installed_version: "1.16.0",
           severity: "critical",
-          title: "grave",
+          title: "severe",
           advisory_id: "CVE-1"
         }
       ])

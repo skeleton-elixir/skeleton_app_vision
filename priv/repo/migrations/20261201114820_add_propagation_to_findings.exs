@@ -3,16 +3,16 @@ defmodule App.Repo.Migrations.AddPropagationToFindings do
 
   def change do
     alter table(:findings) do
-      # "agent": gravado por uma IA nesta aplicação. "propagated": o skeleton-app-vision achou o mesmo pacote
-      # vulnerável aqui, a partir de um achado de outra aplicação.
+      # "agent": recorded by an AI on this application. "propagated": skeleton-app-vision found the same
+      # vulnerable package here, starting from another application's finding.
       add :origin, :string, null: false, default: "agent"
 
-      # "confirmed": uma IA viu esta aplicação. "exact": propagado, mesma versão. "probable": propagado,
-      # versão entre a analisada e a corrigida (precisa de confirmação).
+      # "confirmed": an AI looked at this application. "exact": propagated, same version. "probable": propagated,
+      # version between the analysed one and the fixed one (needs confirmation).
       add :confidence, :string, null: false, default: "confirmed"
       add :propagated_from, :string
 
-      # Primeira versão afetada (opcional). Com ela, a propagação "provável" é uma faixa, não um palpite.
+      # First affected version (optional). With it, "probable" propagation is a range, not a guess.
       add :affected_from, :string
     end
 

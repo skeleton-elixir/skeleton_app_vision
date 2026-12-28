@@ -1,5 +1,5 @@
 defmodule App.Mcp.Resources.SkillFile do
-  @moduledoc "Arquivo na raiz de uma skill (`skill://<skill>/SKILL.md`), lido por `resources/read`."
+  @moduledoc "File at the root of a skill (`skill://<skill>/SKILL.md`), read by `resources/read`."
   use Anubis.Server.Component,
     type: :resource,
     uri_template: "skill://{skill}/{file}",

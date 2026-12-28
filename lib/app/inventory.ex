@@ -1,7 +1,7 @@
 defmodule App.Inventory do
   @moduledoc """
-  Contexto do inventário: aplicações monitoradas, o que cada uma estava rodando
-  quando subiu (snapshots) e os componentes de cada snapshot.
+  Inventory context: monitored applications, what each one was running when it
+  was deployed (snapshots) and the components of each snapshot.
   """
   import Ecto.Query
 
@@ -10,11 +10,11 @@ defmodule App.Inventory do
 
   @token_prefix "avt_"
 
-  # ── aplicações (token) ──────────────────────────────────────────────────
+  # ── applications (token) ────────────────────────────────────────────────
 
   @doc """
-  Cadastra uma aplicação (nome + stack) e devolve `{:ok, source, token}`. O token em texto puro
-  aparece só aqui; no banco fica apenas o hash. Os ambientes nascem sozinhos quando a lib reporta.
+  Registers an application (name + stack) and returns `{:ok, source, token}`. The plain-text token
+  appears only here; the database keeps only the hash. Environments are created when the lib reports.
   """
   def create_source(attrs) do
     token = generate_token()
@@ -38,7 +38,7 @@ defmodule App.Inventory do
 
   def get_source!(id), do: Repo.get!(Source, id)
 
-  @doc "Aplicações cujo repositório é o `url` (em qualquer forma de escrita), com os ambientes."
+  @doc "Applications whose repository is `url` (however it is written), with their environments."
   def find_sources_by_repository(url) do
     case Source.repository_key(url) do
       nil -> []
@@ -46,7 +46,7 @@ defmodule App.Inventory do
     end
   end
 
-  @doc "Guarda (ou limpa, com `\"\"`) o link do repositório da aplicação."
+  @doc "Saves (or clears, with `\"\"`) the application's repository link."
   def update_source_repository(%Source{} = source, url) do
     source |> Source.repository_changeset(%{repository_url: url}) |> Repo.update()
   end
@@ -61,15 +61,15 @@ defmodule App.Inventory do
 
   def get_source_by_token(_), do: nil
 
-  @doc "Aplicações cadastradas, com os ambientes que já reportaram."
+  @doc "Registered applications, with the environments that have reported."
   def list_sources do
     projects = from(p in Project, order_by: p.environment)
     Source |> order_by(:name) |> preload(projects: ^projects) |> Repo.all()
   end
 
   @doc """
-  Gera um token novo para a aplicação. O antigo deixa de valer na hora (as libs precisam do novo).
-  Devolve `{:ok, source, token}`; o texto puro só existe aqui.
+  Generates a new token for the application. The old one stops working immediately (the libs need the new one).
+  Returns `{:ok, source, token}`; the plain text only exists here.
   """
   def rotate_source_token(%Source{} = source) do
     token = generate_token()
@@ -85,16 +85,16 @@ defmodule App.Inventory do
     {:ok, source, token}
   end
 
-  @doc "Exclui a aplicação com todos os ambientes, snapshots, componentes e achados dela."
+  @doc "Deletes the application with all its environments, snapshots, components and findings."
   def delete_source(%Source{} = source), do: Repo.delete(source)
 
-  # ── ambientes ───────────────────────────────────────────────────────────
+  # ── environments ────────────────────────────────────────────────────────
 
   @max_environments 10
 
   @doc """
-  O ambiente de uma aplicação: devolve o que já existe ou cria. Um token só pode ter até
-  #{@max_environments} ambientes (evita que um valor errado na lib crie ambientes sem fim).
+  An application's environment: returns the existing one or creates it. A token may have at most
+  #{@max_environments} environments (so a wrong value in the lib cannot create environments endlessly).
   """
   def ensure_project(%Source{} = source, environment) do
     case Project.normalize_environment(environment) do
@@ -132,7 +132,7 @@ defmodule App.Inventory do
 
   def get_project!(id), do: Repo.get!(Project, id)
 
-  @doc "Liga ou desliga os avisos de um ambiente (alerta de silêncio e de achado novo)."
+  @doc "Turns an environment's alerts (silence and new-finding alerts) on or off."
   def set_project_notify(%Project{} = project, notify) when is_boolean(notify) do
     project |> Ecto.Changeset.change(notify: notify, stale_notified_at: nil) |> Repo.update()
   end
@@ -152,10 +152,10 @@ defmodule App.Inventory do
   # ── snapshots ───────────────────────────────────────────────────────────
 
   @doc """
-  Registra o inventário enviado por uma lib quando o app sobe.
+  Records the inventory a lib sends when the app is deployed.
 
-  Devolve `{:ok, {snapshot, :new | :unchanged}}`. Se o fingerprint já existe, não
-  duplica componentes: só atualiza quando subiu e quando foi visto.
+  Returns `{:ok, {snapshot, :new | :unchanged}}`. If the fingerprint already exists it does not
+  duplicate components: it only updates when it started and when it was seen.
   """
   def record_snapshot(%Project{} = project, params) do
     with {:ok, payload} <- Payload.parse(params) do
@@ -164,10 +164,10 @@ defmodule App.Inventory do
   end
 
   @doc """
-  Entrada da rota de ingestão: o token identifica a aplicação e o `environment` do payload (padrão
-  `production`) diz de qual ambiente é o inventário. Ambiente novo é criado na hora.
+  Entry point of the ingestion route: the token identifies the application and the payload's `environment`
+  (default `production`) says which environment the inventory belongs to. A new one is created on the spot.
 
-  Devolve `{:ok, project, {snapshot, :new | :unchanged}}`, `{:error, %{campo => [mensagens]}}` ou
+  Returns `{:ok, project, {snapshot, :new | :unchanged}}`, `{:error, %{field => [messages]}}` or
   `{:error, :invalid_environment | :too_many_environments}`.
   """
   def ingest(%Source{} = source, params) do
@@ -243,8 +243,8 @@ defmodule App.Inventory do
   end
 
   @doc """
-  Sinal de vida. Devolve `:ok` se o fingerprint bate com o snapshot atual, ou
-  `:resend` se o servidor não conhece esse inventário e a lib deve reenviá-lo.
+  Heartbeat. Returns `:ok` if the fingerprint matches the current snapshot, or
+  `:resend` if the server does not know this inventory and the lib must send it again.
   """
   def heartbeat(%Project{} = project, fingerprint) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
@@ -264,8 +264,8 @@ defmodule App.Inventory do
   end
 
   @doc """
-  Heartbeat pelo token da aplicação: o `environment` diz qual ambiente está vivo. Ambiente que o
-  servidor não conhece pede o reenvio do inventário (que o cria).
+  Heartbeat by the application token: `environment` says which environment is alive. An environment the
+  server does not know asks for the inventory to be sent again (which creates it).
   """
   def heartbeat_for_source(%Source{} = source, environment, fingerprint) do
     with env when is_binary(env) <- Project.normalize_environment(environment),
@@ -285,9 +285,9 @@ defmodule App.Inventory do
     |> Repo.one()
   end
 
-  # ── consultas (usadas pelo MCP e pelo painel) ──────────────────────────
+  # ── queries (used by MCP and the panel) ────────────────────────────────
 
-  @doc "Aplicações com o snapshot atual e o total de componentes."
+  @doc "Applications with the current snapshot and the number of components."
   def list_projects_overview do
     projects = list_projects()
     ids = projects |> Enum.map(& &1.current_snapshot_id) |> Enum.reject(&is_nil/1)
@@ -306,7 +306,7 @@ defmodule App.Inventory do
     end)
   end
 
-  @doc "Busca aplicações pelo nome (e ambiente, se informado)."
+  @doc "Finds applications by name (and environment, if given)."
   def find_projects(name, environment \\ nil) do
     Project
     |> where(name: ^name)
@@ -316,9 +316,9 @@ defmodule App.Inventory do
   end
 
   @doc """
-  Componentes do snapshot atual de uma aplicação.
+  Components of an application's current snapshot.
 
-  Opções: `:scope` (`:all` | `:direct` | `:transitive`), `:query` (parte do nome) e `:limit` (máx. 500).
+  Options: `:scope` (`:all` | `:direct` | `:transitive`), `:query` (part of the name) and `:limit` (max 500).
   """
   def list_components(%Project{current_snapshot_id: nil}, _opts), do: {[], 0}
 
@@ -347,9 +347,9 @@ defmodule App.Inventory do
     where(q, [c], fragment("lower(?) LIKE ? ESCAPE '\\'", c.name, ^"%#{escaped}%"))
   end
 
-  @doc "Em quais aplicações (snapshot atual) um pacote está, e em que versão."
+  @doc "Which applications (current snapshot) have a package, and at which version."
   def find_package(name, version \\ nil) do
-    # Sem JOIN de propósito: o ecto_sqlite3 0.26 não monta JOIN com o Ecto 3.15.
+    # No JOIN on purpose: ecto_sqlite3 0.26 cannot build JOINs with Ecto 3.15.
     projects = Project |> where([p], not is_nil(p.current_snapshot_id)) |> Repo.all()
     by_snapshot = Map.new(projects, &{&1.current_snapshot_id, &1})
 
@@ -361,7 +361,7 @@ defmodule App.Inventory do
     |> Enum.sort_by(fn {p, c} -> {p.name, c.version} end)
   end
 
-  @doc "Caminho que trouxe um pacote ao projeto (`via` + o próprio pacote), ou `nil` se não existe."
+  @doc "Path that brought a package into the project (`via` + the package itself), or `nil` if absent."
   def dependency_path(%Project{current_snapshot_id: nil}, _name), do: nil
 
   def dependency_path(%Project{current_snapshot_id: snapshot_id}, name) do

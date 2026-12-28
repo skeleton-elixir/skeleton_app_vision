@@ -1,5 +1,5 @@
 defmodule App.OAuth.Code do
-  @moduledoc "Código de autorização: vale poucos minutos, uma única vez, e só o hash é guardado."
+  @moduledoc "Authorization code: valid for a few minutes, only once, and only the hash is stored."
   use Ecto.Schema
 
   @primary_key {:code_hash, :string, autogenerate: false}

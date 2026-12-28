@@ -3,68 +3,501 @@ msgstr ""
 "Language: pt_BR\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-msgid "Sign in"
-msgstr "Entrar"
+msgid "%Y-%m-%d %H:%M"
+msgstr "%d/%m/%Y %H:%M"
 
-msgid "Sign out"
-msgstr "Sair"
+msgid "%Y-%m-%d %H:%M UTC"
+msgstr "%d/%m/%Y %H:%M UTC"
 
-msgid "User"
-msgstr "Usuário"
+msgid "%{count} active agent"
+msgid_plural "%{count} active agents"
+msgstr[0] "%{count} agente ativo"
+msgstr[1] "%{count} agentes ativos"
 
-msgid "Password"
-msgstr "Senha"
+msgid "%{count} day"
+msgid_plural "%{count} days"
+msgstr[0] "%{count} dia"
+msgstr[1] "%{count} dias"
 
-msgid "Wrong user or password."
-msgstr "Usuário ou senha incorretos."
+msgid "%{count} day ago"
+msgid_plural "%{count} days ago"
+msgstr[0] "há %{count} dia"
+msgstr[1] "há %{count} dias"
 
-msgid "History"
-msgstr "Histórico"
+msgid "%{count} h"
+msgstr "%{count} h"
 
-msgid "What changed on each report. Kept for %{days} days; adjust it in Settings."
-msgstr "O que mudou em cada envio. Guardado por %{days} dias; ajuste em Configurações."
+msgid "%{count} h ago"
+msgstr "há %{count} h"
 
-msgid "No changes in this period."
-msgstr "Nenhuma mudança neste período."
+msgid "%{count} min"
+msgstr "%{count} min"
 
-msgid "First report."
-msgstr "Primeiro envio."
+msgid "%{count} min ago"
+msgstr "há %{count} min"
 
-msgid "Updated"
-msgstr "Atualizados"
+msgid "%{count} new finding in %{label}"
+msgid_plural "%{count} new findings in %{label}"
+msgstr[0] "%{count} achado novo em %{label}"
+msgstr[1] "%{count} achados novos em %{label}"
+
+msgid "%{count} vulnerability in %{hit} of %{apps} applications"
+msgid_plural "%{count} vulnerabilities in %{hit} of %{apps} applications"
+msgstr[0] "%{count} vulnerabilidade em %{hit} de %{apps} aplicações"
+msgstr[1] "%{count} vulnerabilidades em %{hit} de %{apps} aplicações"
+
+msgid "%{duration} ago"
+msgstr "há %{duration}"
+
+msgid "%{field} is required"
+msgstr "%{field} é obrigatório"
+
+msgid "%{field} is too long"
+msgstr "%{field} muito longo"
+
+msgid "%{id} in %{package}"
+msgstr "%{id} em %{package}"
+
+msgid "%{name} (%{environment}) has not reported for %{hours} h."
+msgstr "%{name} (%{environment}) não reporta há %{hours} h."
+
+msgid "%{name} comes from `%{direct}`. Use only the line of the project's package manager;"
+msgstr "%{name} vem de `%{direct}`. Use só a linha do gerenciador do projeto;"
+
+msgid "(POST method) and copy the"
+msgstr "(método POST) e copie a"
+
+msgid "(comes from the stack's NOTIFY_WEBHOOK_URL variable)"
+msgstr "(vem da variável NOTIFY_WEBHOOK_URL da stack)"
+
+msgid ", fixed in %{version}"
+msgstr ", corrigido na %{version}"
+
+msgid ": adjust the requirement of %{name}."
+msgstr ": ajuste o requisito de %{name}."
+
+msgid ": also update `%{direct}` (mix deps.update %{direct}), which brings in %{name}."
+msgstr ": atualize também `%{direct}` (mix deps.update %{direct}), que traz %{name}."
+
+msgid "AI access (MCP)"
+msgstr "Acesso de IA (MCP)"
+
+msgid "AI agents"
+msgstr "Agentes de IA"
+
+msgid "Access tokens"
+msgstr "Tokens de acesso"
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "Active webhook:"
+msgstr "Webhook ativo:"
+
+msgid "Add a node"
+msgstr "Adicione um nó"
 
 msgid "Added"
 msgstr "Adicionados"
 
-msgid "Removed"
-msgstr "Removidos"
+msgid "Advisories and agent report"
+msgstr "Avisos e relatório do agente"
 
-msgid "See how it was before"
-msgstr "Ver como estava antes"
+msgid "Agent report · via MCP"
+msgstr "Relatório do agente · via MCP"
+
+msgid "Agents connected via MCP"
+msgstr "Agentes conectados via MCP"
+
+msgid "Alert when"
+msgstr "Avisar quando"
+
+msgid "Alerts"
+msgstr "Avisos"
+
+msgid "Alerts muted. Click to turn on."
+msgstr "Avisos silenciados. Clique para ligar."
+
+msgid "Alerts on. Click to mute."
+msgstr "Avisos ligados. Clique para silenciar."
+
+msgid "All applications"
+msgstr "Todas as aplicações"
+
+msgid "Allow recording solutions and findings, and dismissing them (uncheck for read only)"
+msgstr "Permitir gravar soluções e achados, e descartá-los (desmarque para somente leitura)"
+
+msgid "Analysis not run yet"
+msgstr "Análise ainda não executada"
+
+msgid "Analyzed by %{agent}"
+msgstr "Analisado por %{agent}"
+
+msgid "Any compatible agent reads the inventory and reports back what is wrong and how to fix it."
+msgstr "Qualquer agente compatível lê o inventário e devolve o que está errado e como corrigir."
+
+msgid "Any other MCP client"
+msgstr "Qualquer outro cliente MCP"
+
+msgid "App variable (any environment)"
+msgstr "Variável do app (qualquer ambiente)"
+
+msgid "Application %{name} deleted, with all its environments and findings."
+msgstr "Aplicação %{name} excluída, com todos os ambientes e achados."
+
+msgid "Application name"
+msgstr "Nome da aplicação"
+
+msgid "Application network"
+msgstr "Rede de aplicações"
+
+msgid "Application network map"
+msgstr "Mapa da rede de aplicações"
+
+msgid "Applications"
+msgstr "Aplicações"
+
+msgid "Attempting to reconnect"
+msgstr "Tentando reconectar"
+
+msgid "Authorize"
+msgstr "Autorizar"
+
+msgid "Authorize “%{client}” to query app-vision?"
+msgstr "Autorizar “%{client}” a consultar o app-vision?"
+
+msgid "CI secret (never in the app code)"
+msgstr "Segredo do CI (nunca no código do app)"
+
+msgid "CVE in the base image"
+msgstr "CVE na base"
+
+msgid "CVE in the call path"
+msgstr "CVE no caminho de chamada"
+
+msgid "CVE without a call path"
+msgstr "CVE sem caminho de chamada"
+
+msgid "Claude Desktop (via mcp-remote)"
+msgstr "Claude Desktop (via mcp-remote)"
+
+msgid "Copied"
+msgstr "Copiado"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Copy it now: it will not be shown again."
+msgstr "Copie agora: ele não será mostrado de novo."
+
+msgid "Could not connect"
+msgstr "Não foi possível conectar"
+
+msgid "Could not send the test: %{reason}."
+msgstr "Não consegui enviar o teste: %{reason}."
+
+msgid "Create access"
+msgstr "Criar acesso"
+
+msgid "Create an app at api.slack.com/apps, enable"
+msgstr "Crie um app em api.slack.com/apps, ative"
+
+msgid "Create and generate token"
+msgstr "Criar e gerar token"
+
+msgid "Create the first application"
+msgstr "Criar a primeira aplicação"
 
 msgid "Critical"
 msgstr "Crítica"
 
+msgid "Cursor and clients with URL + headers (mcp.json)"
+msgstr "Cursor e clientes com URL + cabeçalhos (mcp.json)"
+
+msgid "Data may be out of date."
+msgstr "Dados possivelmente defasados."
+
+msgid "Days"
+msgstr "Dias"
+
+msgid "Delete"
+msgstr "Excluir"
+
+msgid "Delete %{name}? This removes its environments, inventory and findings. It cannot be undone."
+msgstr "Excluir %{name}? Apaga os ambientes, o inventário e os achados dela. Não dá para desfazer."
+
+msgid "Deny"
+msgstr "Negar"
+
+msgid "Dismissed"
+msgstr "Descartados"
+
+msgid "Dismissed."
+msgstr "Descartado."
+
+msgid "Each application has one token, used by its lib to send the inventory."
+msgstr "Cada aplicação tem um token, usado pela lib dela para enviar o inventário."
+
+msgid "Edit channel → Integrations → Webhooks → New webhook → Copy URL"
+msgstr "Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL"
+
+msgid "Enter from 1 to 365 days."
+msgstr "Informe de 1 a 365 dias."
+
+msgid "Export PDF"
+msgstr "Exportar PDF"
+
+msgid "Findings"
+msgstr "Achados"
+
+msgid "First report."
+msgstr "Primeiro envio."
+
+msgid "Fix available."
+msgstr "Há correção."
+
+msgid "Fixed in"
+msgstr "Corrigido em"
+
+msgid "Fixed in %{version} or later."
+msgstr "Correção na %{version} ou superior."
+
+msgid "For how long to keep how each environment was before every change."
+msgstr "Por quanto tempo guardar como cada ambiente estava antes de cada mudança."
+
+msgid "Generate a new token for %{name}? The current one stops working immediately and the AI must be reconfigured."
+msgstr "Gerar um token novo para %{name}? O atual para de valer na hora e a IA precisa ser reconfigurada."
+
+msgid "Generate a new token for %{name}? The current one stops working immediately."
+msgstr "Gerar um token novo para %{name}? O atual para de valer na hora."
+
+msgid "Good service"
+msgstr "Serviço normal"
+
+msgid "Good service: no known vulnerability on this line."
+msgstr "Serviço normal: nenhuma vulnerabilidade conhecida nesta linha."
+
 msgid "High"
 msgstr "Alta"
 
-msgid "Medium"
-msgstr "Média"
+msgid "History"
+msgstr "Histórico"
 
-msgid "Low"
-msgstr "Baixa"
+msgid "Hours without reporting before alerting"
+msgstr "Horas sem reportar até avisar"
+
+msgid "Hover a line to see its stations"
+msgstr "Passe o mouse numa linha para ver as estações"
+
+msgid "How to configure an AI (examples)"
+msgstr "Como configurar uma IA (exemplos)"
+
+msgid "How to fix"
+msgstr "Como resolver"
+
+msgid "I have saved it"
+msgstr "Já guardei"
+
+msgid "If the version does not go up, the limit is in mix.exs"
+msgstr "Se a versão não subir, o limite está no mix.exs"
+
+msgid "If the version does not reach %{version} or later, the limit is in mix.exs"
+msgstr "Se a versão não subir para %{version} ou superior, o limite está no mix.exs"
+
+msgid "If you did not just start this connection, deny it."
+msgstr "Se você não começou essa conexão agora, negue."
+
+msgid "In a Docker image, add `RUN apk update && apk upgrade` to the Dockerfile and rebuild with `docker build --pull --no-cache`."
+msgstr "Em imagem Docker, coloque `RUN apk update && apk upgrade` no Dockerfile e reconstrua com `docker build --pull --no-cache`."
+
+msgid "In a Docker image, do not change the container: add `RUN apt-get update && apt-get upgrade -y` to the Dockerfile (or use a newer base image) and rebuild with `docker build --pull --no-cache`."
+msgstr "Em imagem Docker, não altere o container: coloque `RUN apt-get update && apt-get upgrade -y` no Dockerfile (ou use uma imagem base mais nova) e reconstrua com `docker build --pull --no-cache`."
+
+msgid "In the channel:"
+msgstr "No canal:"
 
 msgid "Info"
 msgstr "Info"
 
+msgid "Install (pnpm)"
+msgstr "Instalar (pnpm)"
+
+msgid "Invalid repository: %{error}"
+msgstr "Repositório inválido: %{error}"
+
+msgid "It may be down, or the skeleton-app-vision lib may have stopped."
+msgstr "Pode estar fora do ar, ou a lib do skeleton-app-vision parou."
+
+msgid "It will see the dependencies, versions and security findings of"
+msgstr "Ele vai ver as dependências, versões e achados de segurança de"
+
+msgid "Itinerary, risk first"
+msgstr "Itinerário, risco primeiro"
+
+msgid "Last used:"
+msgstr "Último uso:"
+
+msgid "Line %{name}: %{status}"
+msgstr "Linha %{name}: %{status}"
+
+msgid "Low"
+msgstr "Baixa"
+
+msgid "Main"
+msgstr "Principal"
+
+msgid "Map"
+msgstr "Mapa"
+
+msgid "Medium"
+msgstr "Média"
+
+msgid "Mute alerts for %{env}"
+msgstr "Silenciar avisos de %{env}"
+
+msgid "Name (so you can recognize it)"
+msgstr "Nome (para você reconhecer)"
+
+msgid "Network map"
+msgstr "Mapa da rede"
+
+msgid "New token for"
+msgstr "Novo token de"
+
+msgid "No AI access created yet. Create one in"
+msgstr "Nenhum acesso de IA criado ainda. Crie um em"
+
+msgid "No AI access created."
+msgstr "Nenhum acesso de IA criado."
+
+msgid "No application has reported yet"
+msgstr "Nenhuma aplicação reportou ainda"
+
+msgid "No application registered yet."
+msgstr "Nenhuma aplicação cadastrada ainda."
+
+msgid "No call path"
+msgstr "Sem caminho de chamada"
+
+msgid "No changes in this period."
+msgstr "Nenhuma mudança neste período."
+
+msgid "No dismissed findings here."
+msgstr "Nenhum achado descartado aqui."
+
+msgid "No environment has reported yet. It shows up here as soon as the lib sends."
+msgstr "Nenhum ambiente reportou ainda. Assim que a lib enviar, ele aparece aqui."
+
+msgid "No findings."
+msgstr "Nenhum achado."
+
+msgid "No fixed version has been published yet."
+msgstr "Ainda não há versão corrigida publicada."
+
+msgid "No fixed version published for this release."
+msgstr "Sem versão corrigida publicada para esta série."
+
+msgid "No open findings here."
+msgstr "Nenhum achado aberto aqui."
+
+msgid "No resolved findings here."
+msgstr "Nenhum achado resolvido aqui."
+
+msgid "No webhook configured."
+msgstr "Nenhum webhook configurado."
+
+msgid "No webhook configured: there are no alerts."
+msgstr "Nenhum webhook configurado: não há avisos."
+
+msgid "Not analyzed"
+msgstr "Sem análise"
+
+msgid "Official advisories (osv.dev), what the AIs found and what was copied to other applications with the same package. A finding only becomes"
+msgstr "Avisos oficiais (osv.dev), o que as IAs encontraram e o que foi copiado para outras aplicações com o mesmo pacote. Um achado só vira"
+
+msgid "Official advisory (osv.dev)"
+msgstr "Aviso oficial (osv.dev)"
+
+msgid "Only dismissed findings can be reopened."
+msgstr "Só achados descartados podem ser reabertos."
+
 msgid "Open"
 msgstr "Abertos"
+
+msgid "Operating system"
+msgstr "Sistema operacional"
+
+msgid "Password"
+msgstr "Senha"
+
+msgid "Permission"
+msgstr "Permissão"
+
+msgid "Propagated from"
+msgstr "Propagado de"
+
+msgid "Reachable"
+msgstr "Alcançável"
+
+msgid "Read and write"
+msgstr "Leitura e gravação"
+
+msgid "Read only"
+msgstr "Somente leitura"
+
+msgid "Register the application and use the token in its lib. The lib itself reports the environment (dev, staging, production…), so"
+msgstr "Cadastre a aplicação e use o token na lib dela. O ambiente (dev, staging, production…) é a própria lib que informa, então"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "Remove the webhook? Alerts stop until you set up another one."
+msgstr "Remover o webhook? Os avisos param até você configurar outro."
+
+msgid "Removed"
+msgstr "Removidos"
+
+msgid "Reopen"
+msgstr "Reabrir"
+
+msgid "Replace"
+msgstr "Troque"
+
+msgid "Replace the webhook (leave blank to keep it)"
+msgstr "Trocar o webhook (deixe em branco para manter)"
+
+msgid "Reported %{at}"
+msgstr "Reportado %{at}"
+
+msgid "Repository (optional)"
+msgstr "Repositório (opcional)"
+
+msgid "Repository of %{name}"
+msgstr "Repositório de %{name}"
+
+msgid "Repository saved."
+msgstr "Repositório salvo."
+
+msgid "Repository: the link only. No GitHub password or token is stored."
+msgstr "Repositório: só o link. Nenhuma senha ou token do GitHub é guardado."
 
 msgid "Resolved"
 msgstr "Resolvidos"
 
-msgid "Dismissed"
-msgstr "Descartados"
+msgid "Revoke"
+msgstr "Revogar"
+
+msgid "Revoke %{name}'s access? The AI loses access immediately."
+msgstr "Revogar o acesso de %{name}? A IA perde o acesso na hora."
+
+msgid "Rotate token"
+msgstr "Renovar token"
+
+msgid "Run in CI, after install"
+msgstr "Rodar no CI, depois do install"
+
+msgid "Save"
+msgstr "Salvar"
 
 msgid "Save as PDF"
 msgstr "Salvar em PDF"
@@ -72,41 +505,23 @@ msgstr "Salvar em PDF"
 msgid "Security findings"
 msgstr "Problemas de segurança"
 
-msgid "All applications"
-msgstr "Todas as aplicações"
+msgid "See analysis"
+msgstr "Ver análise"
 
-msgid "No findings."
-msgstr "Nenhum achado."
+msgid "See how it was before"
+msgstr "Ver como estava antes"
 
-msgid "Version"
-msgstr "Versão"
+msgid "Select and copy"
+msgstr "Selecione e copie"
 
-msgid "Fixed in"
-msgstr "Corrigido em"
+msgid "Send test message"
+msgstr "Enviar mensagem de teste"
 
-msgid "Solution (written by AI, review before running)"
-msgstr "Solução (escrita por IA, confira antes de rodar)"
+msgid "Settings"
+msgstr "Configurações"
 
 msgid "Settings saved."
 msgstr "Configurações salvas."
-
-msgid "Enter from 1 to 365 days."
-msgstr "Informe de 1 a 365 dias."
-
-msgid "For how long to keep how each environment was before every change."
-msgstr "Por quanto tempo guardar como cada ambiente estava antes de cada mudança."
-
-msgid "Days"
-msgstr "Dias"
-
-msgid "Save"
-msgstr "Salvar"
-
-msgid "Export PDF"
-msgstr "Exportar PDF"
-
-msgid "Vulnerabilities"
-msgstr "Vulnerabilidades"
 
 msgid "Show %{count} more"
 msgstr "Ver mais %{count}"
@@ -114,8 +529,338 @@ msgstr "Ver mais %{count}"
 msgid "Show less"
 msgstr "Ver menos"
 
-msgid "No fixed version published for this release."
-msgstr "Sem versão corrigida publicada para esta série."
+msgid "Showing %{shown} of %{total} dependencies (findings and direct ones first). The full list is available over MCP."
+msgstr "Mostrando %{shown} de %{total} dependências (achados e diretas primeiro). A lista completa está no MCP."
 
-msgid "See analysis"
-msgstr "Ver análise"
+msgid "Sign in"
+msgstr "Entrar"
+
+msgid "Sign out"
+msgstr "Sair"
+
+msgid "Solution (written by AI, review before running)"
+msgstr "Solução (escrita por IA, confira antes de rodar)"
+
+msgid "Solution recorded by %{agent}"
+msgstr "Solução registrada por %{agent}"
+
+msgid "Something went wrong!"
+msgstr "Algo deu errado!"
+
+msgid "Still to be confirmed in this application's code."
+msgstr "Falta confirmar no código desta aplicação."
+
+msgid "System and runtime"
+msgstr "Sistema e runtime"
+
+msgid "Test message sent. Check the channel."
+msgstr "Mensagem de teste enviada. Confira no canal."
+
+msgid "The URL holds the channel's secret: once saved, this screen only shows it masked."
+msgstr "A URL guarda o segredo do canal: depois de salva, aparece só mascarada nesta tela."
+
+msgid "The application was deployed with the fixed version."
+msgstr "A aplicação subiu com a versão corrigida."
+
+msgid "The full token is only shown"
+msgstr "O token completo só aparece"
+
+msgid "The installed version is no longer covered by the advisory."
+msgstr "A versão instalada não está mais no aviso."
+
+msgid "The map is drawn from what the libs send. Register the first application, copy the token and deploy the application with the lib installed: it shows up here on its own."
+msgstr "O mapa nasce do que as libs enviam. Cadastre a primeira aplicação, copie o token e suba a aplicação com a lib instalada: ela aparece aqui sozinha."
+
+msgid "The old token no longer works; update the libs."
+msgstr "O token antigo já parou de valer; atualize as libs."
+
+msgid "The package is no longer in the inventory."
+msgstr "O pacote não está mais no inventário."
+
+msgid "The package left the inventory."
+msgstr "O pacote saiu do inventário."
+
+msgid "The return address is not the one this client registered."
+msgstr "O endereço de volta não é o que este cliente registrou."
+
+msgid "The server also offers the skill"
+msgstr "O servidor também oferece a skill"
+
+msgid "The skeleton-app-vision MCP server uses"
+msgstr "O servidor MCP do skeleton-app-vision usa"
+
+msgid "The version went from %{from} to %{to}."
+msgstr "A versão passou de %{from} para %{to}."
+
+msgid "This line has not reported for %{duration}; the inventory may not reflect production."
+msgstr "Esta linha não envia há %{duration}; o inventário pode não refletir produção."
+
+msgid "To connect an AI (Claude, GPT…) to skeleton-app-vision: it reads the inventory and records findings. This is a different token from the applications' one, and it"
+msgstr "Para conectar uma IA (Claude, GPT…) ao skeleton-app-vision: ela consulta o inventário e grava achados. É outro token, diferente do das aplicações, e"
+
+msgid "Token created for"
+msgstr "Token criado para"
+
+msgid "Turn on alerts for %{env}"
+msgstr "Ligar avisos de %{env}"
+
+msgid "URL: %{url}\nTransport: Streamable HTTP\nHeader: Authorization: Bearer %{token}"
+msgstr "URL: %{url}\nTransporte: Streamable HTTP\nCabeçalho: Authorization: Bearer %{token}"
+
+msgid "Unknown client. Remove the connection in your program and connect again."
+msgstr "Cliente desconhecido. Remova a conexão no seu programa e conecte de novo."
+
+msgid "Unknown system"
+msgstr "Sistema não informado"
+
+msgid "Unusual package name: check it manually before acting."
+msgstr "Nome de pacote fora do padrão: confira manualmente antes de agir."
+
+msgid "Updated"
+msgstr "Atualizados"
+
+msgid "Upgrade %{package}"
+msgstr "Atualize %{package}"
+
+msgid "Upgrade %{package} to %{version} or later"
+msgstr "Atualize %{package} para %{version} ou superior"
+
+msgid "Upgrade %{package} to %{version} or later."
+msgstr "Atualizar %{package} para %{version} ou superior."
+
+msgid "Use only the line of the project's package manager. For a development dependency, add -D."
+msgstr "Use só a linha do gerenciador do projeto. Em dependência de desenvolvimento, acrescente -D."
+
+msgid "User"
+msgstr "Usuário"
+
+msgid "Version"
+msgstr "Versão"
+
+msgid "Vulnerabilities"
+msgstr "Vulnerabilidades"
+
+msgid "We can't find the internet"
+msgstr "Sem conexão"
+
+msgid "Webhook URL"
+msgstr "URL do webhook"
+
+msgid "Webhook removed. Alerts stopped."
+msgstr "Webhook removido. Os avisos pararam."
+
+msgid "What changed on each report. Kept for %{days} days; adjust it in Settings."
+msgstr "O que mudou em cada envio. Guardado por %{days} dias; ajuste em Configurações."
+
+msgid "Where to get the webhook URL"
+msgstr "Onde conseguir a URL do webhook"
+
+msgid "Wrong user or password."
+msgstr "Usuário ou senha incorretos."
+
+msgid "[propagated from %{source}, %{confidence}]"
+msgstr "[propagado de %{source}, %{confidence}]"
+
+msgid "a critical or high finding shows up"
+msgstr "surgir um achado crítico ou alto"
+
+msgid "add it to the channel and copy the URL"
+msgstr "adicione ao canal e copie a URL"
+
+msgid "add repository"
+msgstr "adicionar repositório"
+
+msgid "after that only the prefix remains. If you lose it, use"
+msgstr "depois fica só o prefixo. Se perder, use"
+
+msgid "all"
+msgstr "todas"
+
+msgid "among others."
+msgstr "entre outras."
+
+msgid "an Elixir application stops reporting"
+msgstr "uma aplicação Elixir parar de reportar"
+
+msgid "and"
+msgstr "e"
+
+msgid "and from there you decide where to send it."
+msgstr "e daí você decide para onde mandar."
+
+msgid "applications. Access is sent back to"
+msgstr "as aplicações. O acesso volta para"
+
+msgid "check the address"
+msgstr "confira o endereço"
+
+msgid "close"
+msgstr "fechar"
+
+msgid "critical"
+msgid_plural "critical"
+msgstr[0] "crítica"
+msgstr[1] "críticas"
+
+msgid "e.g. Team Claude"
+msgstr "ex.: Claude do time"
+
+msgid "e.g. acme-api"
+msgstr "ex.: acme-api"
+
+msgid "ecosystem is required"
+msgstr "ecosystem é obrigatório"
+
+msgid "edit repository"
+msgstr "editar repositório"
+
+msgid "fixed version"
+msgstr "versão corrigida"
+
+msgid "high"
+msgid_plural "high"
+msgstr[0] "alta"
+msgstr[1] "altas"
+
+msgid "if it does not go up, update `%{direct}`."
+msgstr "se não subir, atualize `%{direct}`."
+
+msgid "if it does not reach %{version} or later, update `%{direct}`."
+msgstr "se não subir para %{version} ou superior, atualize `%{direct}`."
+
+msgid "in the base image (Dockerfile), in .tool-versions and in CI; then rebuild and publish."
+msgstr "na imagem base (Dockerfile), no .tool-versions e no CI; depois reconstrua e publique."
+
+msgid "interchange: package used on two lines"
+msgstr "baldeação: pacote usado em duas linhas"
+
+msgid "invalid ecosystem"
+msgstr "ecosystem inválido"
+
+msgid "invalid: use lowercase letters, numbers, - _ . (up to 50)"
+msgstr "inválido: use letras minúsculas, números, - _ . (até 50)"
+
+msgid "is invalid"
+msgstr "inválido"
+
+msgid "is not needed to send data"
+msgstr "não é necessário para enviar dados"
+
+msgid "item %{index}: %{message}"
+msgstr "item %{index}: %{message}"
+
+msgid "just now"
+msgstr "agora há pouco"
+
+msgid "last report"
+msgstr "último reporte"
+
+msgid "medium"
+msgid_plural "medium"
+msgstr[0] "média"
+msgstr[1] "médias"
+
+msgid "must be a JSON object"
+msgstr "deve ser um objeto JSON"
+
+msgid "name cannot contain spaces or line breaks"
+msgstr "name não pode ter espaços nem quebras de linha"
+
+msgid "never"
+msgstr "nunca"
+
+msgid "never used"
+msgstr "nunca usou"
+
+msgid "no CVE"
+msgstr "sem CVE"
+
+msgid "no identifier"
+msgstr "sem identificador"
+
+msgid "now"
+msgstr "agora"
+
+msgid "of the application."
+msgstr "da aplicação."
+
+msgid "one token works for every environment"
+msgstr "um token serve para todos os ambientes"
+
+msgid "probable"
+msgstr "provável"
+
+msgid "read and write"
+msgstr "leitura e gravação"
+
+msgid "read only"
+msgstr "somente leitura"
+
+msgid "removed application"
+msgstr "aplicação removida"
+
+msgid "requires \"name\""
+msgstr "precisa de \"name\""
+
+msgid "resolved"
+msgstr "resolvido"
+
+msgid "revoked"
+msgstr "revogado"
+
+msgid "same version"
+msgstr "mesma versão"
+
+msgid "skeleton-app-vision sends a JSON with the fields"
+msgstr "O skeleton-app-vision envia um JSON com os campos"
+
+msgid "skeleton-app-vision sends a message to a channel when a critical or high finding shows up, and when an Elixir application stops reporting. It works with Slack, Discord, n8n and any service that accepts a webhook."
+msgstr "O skeleton-app-vision manda uma mensagem para um canal quando surge um achado crítico ou alto, e quando uma aplicação Elixir para de reportar. Funciona com Slack, Discord, n8n e qualquer serviço que receba um webhook."
+
+msgid "skeleton-app-vision test: alerts arrive here."
+msgstr "Teste do skeleton-app-vision: os avisos chegam aqui."
+
+msgid "starts with"
+msgstr "começa com"
+
+msgid "the webhook answered HTTP %{status}"
+msgstr "o webhook respondeu HTTP %{status}"
+
+msgid "the webhook failed: %{detail}"
+msgstr "o webhook falhou: %{detail}"
+
+msgid "this application already has the maximum number of environments"
+msgstr "esta aplicação já tem o máximo de ambientes"
+
+msgid "to clients that support skills over MCP, and the tools"
+msgstr "para clientes que suportam skills por MCP, e as ferramentas"
+
+msgid "up to date"
+msgstr "em dia"
+
+msgid "version probably affected"
+msgstr "versão provavelmente afetada"
+
+msgid "via must be a list of strings"
+msgstr "via deve ser uma lista de textos"
+
+msgid "when it is created"
+msgstr "no momento em que é criado"
+
+msgid "when the application is deployed again with the fixed version."
+msgstr "quando a aplicação sobe de novo com a versão corrigida."
+
+msgid "with the manager that installed it."
+msgstr "pelo gerenciador que o instalou."
+
+msgid "with the token in the header"
+msgstr "com o token no cabeçalho"
+
+msgid "with the token of the access you created."
+msgstr "pelo token do acesso que você criou."
+
+msgid "written by AI, check it before running"
+msgstr "escrita por IA, confira antes de rodar"
+
+msgid "… and %{count} more"
+msgstr "… e mais %{count}"

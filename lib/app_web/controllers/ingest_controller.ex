@@ -1,5 +1,5 @@
 defmodule AppWeb.IngestController do
-  @moduledoc "Rota protegida onde as libs enviam o inventário e o heartbeat."
+  @moduledoc "Protected route where the libs send the inventory and the heartbeat."
   use AppWeb, :controller
 
   alias App.Inventory
@@ -7,12 +7,12 @@ defmodule AppWeb.IngestController do
   def create(conn, params) do
     case Inventory.ingest(conn.assigns.source, params) do
       {:ok, project, {snapshot, status}} ->
-        # Inventário novo: confere os achados abertos dos agentes contra ele.
+        # New inventory: check the agents' open findings against it.
         if status == :new do
           App.Findings.reconcile(project)
-          # E o que os agentes já confirmaram em outras aplicações com os mesmos pacotes.
+          # And what the agents already confirmed in other applications with the same packages.
           App.Findings.propagate_to(project)
-          # Cruzamento com os avisos oficiais (OSV.dev), em segundo plano.
+          # Match against the official advisories (OSV.dev), in the background.
           App.Advisories.check_later(project)
         end
 
@@ -27,10 +27,18 @@ defmodule AppWeb.IngestController do
       {:error, :too_many_environments} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: %{environment: ["esta aplicação já tem o máximo de ambientes"]}})
+        |> json(%{
+          errors: %{
+            environment: [
+              gettext("this application already has the maximum number of environments")
+            ]
+          }
+        })
 
       {:error, :invalid_environment} ->
-        conn |> put_status(:unprocessable_entity) |> json(%{errors: %{environment: ["inválido"]}})
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{errors: %{environment: [gettext("is invalid")]}})
 
       {:error, errors} when is_map(errors) ->
         conn |> put_status(:unprocessable_entity) |> json(%{errors: errors})

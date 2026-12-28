@@ -45,7 +45,7 @@ defmodule AppWeb.HistoryLive do
     end
   end
 
-  defp at(datetime), do: Calendar.strftime(datetime, "%d/%m/%Y %H:%M UTC")
+  defp at(datetime), do: Calendar.strftime(datetime, gettext("%Y-%m-%d %H:%M UTC"))
 
   attr :title, :string, required: true
   attr :items, :list, required: true

@@ -1,18 +1,19 @@
 defmodule App.Advisories do
   @moduledoc """
-  Cruza o inventário de cada aplicação com os avisos de segurança publicados no OSV.dev, sem IA.
+  Matches each application's inventory against the security advisories published on OSV.dev, with no AI.
 
-  | Inventário | Consulta no OSV |
+  | Inventory | OSV query |
   |---|---|
-  | dependência `hex` | ecossistema `Hex` |
-  | dependência `npm` | ecossistema `npm` |
-  | pacote `deb` / `apk` | `Debian:N`, `Ubuntu:N.N[:LTS]` ou `Alpine:vN.N`, conforme o SO reportado |
-  | runtime Erlang/OTP | repositório `github.com/erlang/otp`, pela tag `OTP-x.y` |
+  | `hex` dependency | `Hex` ecosystem |
+  | `npm` dependency | `npm` ecosystem |
+  | `deb` / `apk` package | `Debian:N`, `Ubuntu:N.N[:LTS]` or `Alpine:vN.N`, according to the reported OS |
+  | Erlang/OTP runtime | `github.com/erlang/otp` repository, by the `OTP-x.y` tag |
 
-  Nos pacotes do SO só viram achado os avisos **com correção publicada** (dá para agir: atualizar a imagem).
-  Os sem correção são contados em `unfixed`. `config :app, :advisories, include_unfixed: true` grava todos,
-  e `ignore: ["nome"]` deixa de enviar pacotes privados ao OSV.
+  For OS packages only advisories **with a published fix** become findings (you can act: update the image).
+  Those without a fix are counted in `unfixed`. `config :app, :advisories, include_unfixed: true` records all of them,
+  and `ignore: ["name"]` stops private packages from being sent to OSV.
   """
+  use Gettext, backend: AppWeb.Gettext
   require Logger
 
   alias App.Advisories.{CVSS, OSV}
@@ -30,7 +31,7 @@ defmodule App.Advisories do
   defp config(key, default),
     do: Keyword.get(Application.get_env(:app, :advisories, []), key, default)
 
-  @doc "Cruza em segundo plano (quando um inventário novo chega)."
+  @doc "Matches in the background (when a new inventory arrives)."
   def check_later(%Project{} = project) do
     if enabled?() do
       Task.Supervisor.start_child(App.TaskSupervisor, fn -> check(project) end)
@@ -39,7 +40,7 @@ defmodule App.Advisories do
     :ok
   end
 
-  @doc "Cruza todas as aplicações: um pacote pode ganhar um aviso sem que nada mude nelas."
+  @doc "Matches every application: a package may get an advisory without anything changing in them."
   def check_all do
     Project
     |> where([p], not is_nil(p.current_snapshot_id))
@@ -48,8 +49,8 @@ defmodule App.Advisories do
   end
 
   @doc """
-  Cruza o inventário atual de uma aplicação. Devolve `{:ok, %{checked:, found:, unfixed:}}`.
-  Se o OSV falhar, devolve `{:error, motivo}` e não mexe em nenhum achado.
+  Matches an application's current inventory. Returns `{:ok, %{checked:, found:, unfixed:}}`.
+  If OSV fails, returns `{:error, reason}` and touches no finding.
   """
   def check(%Project{} = project) do
     project = Repo.get!(Project, project.id) |> Repo.preload(:current_snapshot)
@@ -78,7 +79,7 @@ defmodule App.Advisories do
       {:ok, %{checked: length(targets), found: length(items), unfixed: unfixed}}
     else
       {:error, reason} = error ->
-        Logger.warning("[advisories] OSV falhou: #{inspect(reason)}")
+        Logger.warning("[advisories] OSV failed: #{inspect(reason)}")
         error
     end
   end
@@ -133,7 +134,7 @@ defmodule App.Advisories do
     }
   end
 
-  # Ecossistema do OSV para os pacotes do SO, a partir do /etc/os-release reportado.
+  # OSV ecosystem for the OS packages, from the reported /etc/os-release.
   @doc false
   def distro(%{"id" => "debian", "version_id" => v}) when is_binary(v), do: "Debian:#{major(v)}"
 
@@ -149,7 +150,7 @@ defmodule App.Advisories do
 
   defp major(version), do: version |> String.split(".") |> hd()
 
-  # Um achado por vulnerabilidade: a mesma falha costuma vir duplicada (EEF + GHSA).
+  # One finding per vulnerability: the same flaw usually comes duplicated (EEF + GHSA).
   defp items(target, vulns) do
     system? = target.ecosystem in @system
 
@@ -185,9 +186,12 @@ defmodule App.Advisories do
   defp item(target, group, fixed) do
     ids = group |> Enum.flat_map(&ids/1) |> Enum.map(&distro_id/1) |> Enum.uniq()
     cve = Enum.find(ids, &String.starts_with?(&1, "CVE-"))
-    # O registro com classificação própria (GHSA, Ubuntu) decide a severidade.
+    # The record with its own rating (GHSA, Ubuntu) decides the severity.
     rated = Enum.find(group, hd(group), &get_in(&1, ["database_specific", "severity"]))
-    title = Enum.find_value(group, & &1["summary"]) || "#{cve || hd(ids)} em #{target.package}"
+
+    title =
+      Enum.find_value(group, & &1["summary"]) ||
+        gettext("%{id} in %{package}", id: cve || hd(ids), package: target.package)
 
     %{
       advisory_id: cve || hd(ids),
@@ -201,21 +205,25 @@ defmodule App.Advisories do
       detail: Enum.find_value(group, & &1["details"]) |> clip(),
       recommendation:
         if(fixed,
-          do: "Atualizar #{target.package} para #{fixed} ou superior.",
-          else: "Ainda não há versão corrigida publicada."
+          do:
+            gettext("Upgrade %{package} to %{version} or later.",
+              package: target.package,
+              version: fixed
+            ),
+          else: gettext("No fixed version has been published yet.")
         ) <> " https://osv.dev/vulnerability/#{hd(group)["id"]}"
     }
   end
 
-  # "DEBIAN-CVE-2024-1" e "UBUNTU-CVE-2024-1" são o CVE-2024-1.
+  # "DEBIAN-CVE-2024-1" and "UBUNTU-CVE-2024-1" are CVE-2024-1.
   defp distro_id(id), do: String.replace(id, ~r/^(DEBIAN|UBUNTU|ALPINE)-/, "")
 
   defp clip(nil), do: nil
   defp clip(text), do: String.slice(text, 0, 4000)
 
-  # Primeira correção do ramo em que a versão instalada está.
+  # First fix of the branch the installed version is on.
   defp fixed_in(vuln, %{osv_ecosystem: "GIT"} = target) do
-    # Nos registros de repositório os eventos são commits; as versões ficam em `extracted_events`.
+    # In repository records the events are commits; the versions are in `extracted_events`.
     fixes =
       for affected <- vuln["affected"] || [],
           range <- affected["ranges"] || [],
@@ -247,7 +255,7 @@ defmodule App.Advisories do
       get_in(affected, ["package", "ecosystem"]) == target.osv_ecosystem
   end
 
-  # Com várias correções (uma por ramo), a do mesmo número principal; senão, a primeira.
+  # With several fixes (one per branch), the one with the same major number; otherwise the first.
   defp nearest_fix([], _version), do: nil
 
   defp nearest_fix(fixes, version) do

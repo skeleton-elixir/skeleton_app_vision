@@ -12,7 +12,7 @@ defmodule AppWeb.McpEndpointTest do
     "params" => %{
       "protocolVersion" => "2025-06-18",
       "capabilities" => %{},
-      "clientInfo" => %{"name" => "teste", "version" => "1.0"}
+      "clientInfo" => %{"name" => "test", "version" => "1.0"}
     }
   }
 
@@ -25,20 +25,20 @@ defmodule AppWeb.McpEndpointTest do
     %{conn: conn}
   end
 
-  test "sem token → 401", %{conn: conn} do
+  test "no token → 401", %{conn: conn} do
     conn = post(conn, "/mcp", @init)
     assert response(conn, 401)
     assert get_resp_header(conn, "www-authenticate") != []
   end
 
-  test "token de aplicação (da lib) NÃO abre o MCP", %{conn: conn} do
+  test "an application (lib) token does NOT open MCP", %{conn: conn} do
     {_project, lib_token} = project_fixture()
 
     conn = conn |> put_req_header("authorization", "Bearer " <> lib_token) |> post("/mcp", @init)
     assert response(conn, 401)
   end
 
-  test "token revogado → 401", %{conn: conn} do
+  test "revoked token → 401", %{conn: conn} do
     {:ok, agent, token} = Agents.create_token(%{name: "Claude"})
     {:ok, _} = Agents.revoke(agent)
 
@@ -46,7 +46,7 @@ defmodule AppWeb.McpEndpointTest do
     assert response(conn, 401)
   end
 
-  test "agente autenticado faz o handshake MCP e vê as tools", %{conn: conn} do
+  test "an authenticated agent does the MCP handshake and sees the tools", %{conn: conn} do
     {:ok, _agent, token} = Agents.create_token(%{name: "Claude"})
     {project, _} = project_fixture()
     {:ok, _} = Inventory.record_snapshot(project, valid_payload())
@@ -83,7 +83,7 @@ defmodule AppWeb.McpEndpointTest do
     assert %{"applications" => [%{"name" => "acme-api"}]} = Jason.decode!(text)
   end
 
-  # O transporte responde em JSON ou em SSE (`data: {...}`); aceita os dois.
+  # The transport answers in JSON or SSE (`data: {...}`); accept both.
   defp body(conn) do
     case Jason.decode(conn.resp_body) do
       {:ok, map} ->

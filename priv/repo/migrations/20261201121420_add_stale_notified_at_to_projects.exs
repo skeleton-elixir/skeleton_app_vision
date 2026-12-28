@@ -3,7 +3,7 @@ defmodule App.Repo.Migrations.AddStaleNotifiedAtToProjects do
 
   def change do
     alter table(:projects) do
-      # Quando avisamos que a aplicação parou de reportar (some quando ela volta). Evita avisar toda hora.
+      # When we alerted that the application stopped reporting (cleared when it comes back). Avoids repeated alerts.
       add :stale_notified_at, :utc_datetime
     end
   end

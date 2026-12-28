@@ -11,10 +11,10 @@ defmodule App.InventoryRepositoryTest do
     source
   end
 
-  describe "repository_key/1 (identidade do repositório)" do
+  describe "repository_key/1 (repository identity)" do
     @same "github.com/skeleton-elixir/skeleton_app_vision"
 
-    test "as formas de escrever o mesmo repositório dão a mesma identidade" do
+    test "the ways of writing the same repository give the same identity" do
       for url <- [
             "https://github.com/skeleton-elixir/skeleton_app_vision",
             "https://github.com/skeleton-elixir/skeleton_app_vision.git",
@@ -30,16 +30,16 @@ defmodule App.InventoryRepositoryTest do
       end
     end
 
-    test "repositórios diferentes (ou de outro host) não se confundem" do
-      refute Source.repository_key("https://github.com/skeleton-elixir/outro") == @same
+    test "different repositories (or another host) are not mixed up" do
+      refute Source.repository_key("https://github.com/skeleton-elixir/other") == @same
 
       refute Source.repository_key("https://gitlab.com/skeleton-elixir/skeleton_app_vision") ==
                @same
 
-      refute Source.repository_key("https://github.com/outraorg/skeleton-app-vision") == @same
+      refute Source.repository_key("https://github.com/otherorg/skeleton-app-vision") == @same
     end
 
-    test "o que não dá para entender é nil" do
+    test "what cannot be understood is nil" do
       for bad <- [
             nil,
             "",
@@ -47,7 +47,7 @@ defmodule App.InventoryRepositoryTest do
             "skeleton-app-vision",
             "github.com/skeleton-elixir/skeleton_app_vision",
             "https://github.com",
-            "https://github.com/so-org",
+            "https://github.com/org-only",
             42
           ] do
         assert Source.repository_key(bad) == nil, inspect(bad)
@@ -55,14 +55,14 @@ defmodule App.InventoryRepositoryTest do
     end
   end
 
-  describe "validação do link" do
+  describe "link validation" do
     defp errors_for(url),
       do: %Source{} |> Source.repository_changeset(%{repository_url: url}) |> errors_on()
 
-    test "aceita https, ssh e a forma curta do git" do
+    test "accepts https, ssh and git's short form" do
       for url <- [
             "https://github.com/skeleton-elixir/skeleton_app_vision",
-            "http://git.interno.local/time/app",
+            "http://git.internal.local/team/app",
             "git@github.com:skeleton-elixir/skeleton_app_vision.git",
             "ssh://git@github.com/skeleton-elixir/skeleton_app_vision.git"
           ] do
@@ -70,24 +70,24 @@ defmodule App.InventoryRepositoryTest do
       end
     end
 
-    test "recusa usuário e senha ou token dentro da URL (o campo aparece na tela e vai para o MCP)" do
+    test "rejects user and password or token inside the URL (the field shows on screen and goes to MCP)" do
       for url <- [
-            "https://usuario:senha@github.com/skeleton-elixir/app",
+            "https://user:password@github.com/skeleton-elixir/app",
             "https://ghp_abcdefghijklmnop@github.com/skeleton-elixir/app",
             "https://x-access-token:abc@github.com/skeleton-elixir/app"
           ] do
         assert %{repository_url: [msg]} = errors_for(url)
-        assert msg =~ "sem usuário e senha", url
+        assert msg =~ "no username or password", url
       end
     end
 
-    test "recusa o que não é endereço de repositório, inclusive esquemas perigosos" do
+    test "rejects what is not a repository address, including dangerous schemes" do
       for url <- [
             "github.com/skeleton-elixir/app",
             "javascript:alert(1)",
             "ftp://x.com/a/b",
             "https://github.com/a b",
-            "só texto",
+            "just text",
             "https://",
             "data:text/html,<b>"
           ] do
@@ -95,14 +95,14 @@ defmodule App.InventoryRepositoryTest do
       end
     end
 
-    test "limite de tamanho" do
+    test "size limit" do
       assert %{repository_url: [msg]} =
                errors_for("https://github.com/org/" <> String.duplicate("a", 300))
 
       assert msg =~ "300"
     end
 
-    test "espaços nas pontas saem; vazio limpa" do
+    test "surrounding spaces are removed; empty clears" do
       source = create(%{repository_url: "  https://github.com/skeleton-elixir/app  "})
       assert source.repository_url == "https://github.com/skeleton-elixir/app"
 
@@ -110,7 +110,7 @@ defmodule App.InventoryRepositoryTest do
       assert cleared.repository_url == nil
     end
 
-    test "repository_href converte ssh em https e não devolve link para o que não é web" do
+    test "repository_href turns ssh into https and gives no link for what is not web" do
       assert Source.repository_href("git@github.com:skeleton-elixir/app.git") ==
                "https://github.com/skeleton-elixir/app"
 
@@ -125,8 +125,8 @@ defmodule App.InventoryRepositoryTest do
     end
   end
 
-  describe "guardar e achar" do
-    test "cria com repositório e atualiza depois" do
+  describe "saving and finding" do
+    test "creates with a repository and updates it later" do
       source = create(%{name: "acme-api"})
       assert source.repository_url == nil
 
@@ -147,13 +147,13 @@ defmodule App.InventoryRepositoryTest do
                "https://github.com/skeleton-elixir/acme-api"
     end
 
-    test "find_sources_by_repository acha por qualquer forma de escrita, com os ambientes" do
+    test "find_sources_by_repository finds by any way of writing it, with the environments" do
       source =
         create(%{name: "acme-api", repository_url: "https://github.com/skeleton-elixir/acme-api"})
 
       {:ok, _} = Inventory.ensure_project(source, "production")
       {:ok, _} = Inventory.ensure_project(source, "staging")
-      create(%{name: "outro", repository_url: "https://github.com/skeleton-elixir/outro"})
+      create(%{name: "other", repository_url: "https://github.com/skeleton-elixir/other"})
 
       for url <- [
             "git@github.com:skeleton-elixir/acme-api.git",
@@ -170,7 +170,7 @@ defmodule App.InventoryRepositoryTest do
       end
     end
 
-    test "monorepo: duas aplicações no mesmo repositório voltam as duas" do
+    test "monorepo: two applications in the same repository both come back" do
       create(%{
         name: "web",
         repository_url: "https://github.com/skeleton-elixir/monorepo/tree/main/apps/web"
@@ -187,10 +187,10 @@ defmodule App.InventoryRepositoryTest do
              |> Enum.sort() == ["admin", "web"]
     end
 
-    test "sem repositório cadastrado, ou com texto sem sentido, não acha nada" do
-      create(%{name: "sem-repo"})
+    test "with no registered repository, or meaningless text, nothing is found" do
+      create(%{name: "no-repo"})
 
-      assert Inventory.find_sources_by_repository("https://github.com/skeleton-elixir/qualquer") ==
+      assert Inventory.find_sources_by_repository("https://github.com/skeleton-elixir/whatever") ==
                []
 
       assert Inventory.find_sources_by_repository("") == []

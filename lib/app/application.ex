@@ -18,19 +18,19 @@ defmodule App.Application do
       # {App.Worker, arg},
       # Start to serve requests, typically the last entry
       AppWeb.Endpoint,
-      # Servidor MCP. O Anubis só sobe quando o HTTP está servindo; `:mcp_start`
-      # (true nos testes) força a subida.
+      # MCP server. Anubis only starts once HTTP is serving; `:mcp_start`
+      # (true in tests) forces it to start.
       {App.Mcp.Server,
        transport: {:streamable_http, start: Application.get_env(:app, :mcp_start)}}
     ]
 
-    # Vigia de aplicações que pararam de reportar (desligado nos testes).
+    # Watches for applications that stopped reporting (off in tests).
     children =
       if Application.get_env(:app, :stale_watcher, true),
         do: children ++ [App.StaleWatcher],
         else: children
 
-    # Novos avisos de segurança saem sem o inventário mudar (desligado nos testes).
+    # New security advisories appear without the inventory changing (off in tests).
     children =
       if App.Advisories.enabled?(),
         do: children ++ [App.AdvisoryWatcher],

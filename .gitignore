@@ -35,16 +35,16 @@ app-*.tar
 npm-debug.log
 /assets/node_modules/
 
-# Bancos SQLite locais
+# Local SQLite databases
 /db/
 *.db
 *.db-shm
 *.db-wal
 
 
-# Screenshots e logs do navegador de teste
+# Test browser screenshots and logs
 /.playwright-mcp/
 
-# Build das libs cliente
+# Client libs build output
 /libs/*/_build/
 /libs/*/deps/

@@ -91,7 +91,7 @@ ENV LC_ALL=en_US.UTF-8
 WORKDIR "/app"
 RUN chown nobody /app
 
-# SQLite: o banco fica em /data, que deve ser um volume persistente.
+# SQLite: the database lives in /data, which must be a persistent volume.
 RUN mkdir -p /data && chown nobody /data
 ENV DATABASE_PATH=/data/skeleton_app_vision.db
 VOLUME /data
@@ -109,5 +109,5 @@ USER nobody
 # above and adding an entrypoint. See https://github.com/krallin/tini for details
 # ENTRYPOINT ["/tini", "--"]
 
-# Migra o banco (SQLite, uma única instância) e sobe o servidor.
+# Migrates the database (SQLite, a single instance) and starts the server.
 CMD ["/bin/sh", "-c", "/app/bin/migrate && exec /app/bin/server"]

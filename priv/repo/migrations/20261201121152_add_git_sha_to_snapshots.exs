@@ -3,7 +3,7 @@ defmodule App.Repo.Migrations.AddGitShaToSnapshots do
 
   def change do
     alter table(:snapshots) do
-      # Commit que estava rodando quando a aplicação reportou (opcional; vem da lib).
+      # Commit that was running when the application reported (optional; comes from the lib).
       add :git_sha, :string
     end
   end

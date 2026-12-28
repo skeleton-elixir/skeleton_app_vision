@@ -14,7 +14,7 @@ config :app, AppWeb.Endpoint,
   force_ssl: [
     rewrite_on: [:x_forwarded_proto],
     exclude: [
-      # healthcheck do kamal-proxy bate em HTTP puro, sem x-forwarded-proto: sem isto vira 301 e o deploy falha
+      # kamal-proxy's healthcheck hits plain HTTP, without x-forwarded-proto: without this it becomes a 301 and the deploy fails
       paths: ["/up"],
       hosts: ["localhost", "127.0.0.1"]
     ]

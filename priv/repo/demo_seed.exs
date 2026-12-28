@@ -1,6 +1,6 @@
-# Dados de DEMONSTRAÇÃO: cinco aplicações `demo-*` com inventário e achados, para ver o painel cheio.
-# Tudo passa pelos mesmos caminhos das libs e dos agentes (Inventory + Findings). Apague pelas telas
-# Tokens (Excluir) ou com `App.Inventory.delete_source/1`. Rodar de novo não duplica.
+# DEMO data: five `demo-*` applications with inventory and findings, to see the panel filled.
+# Everything goes through the same paths as the libs and the agents (Inventory + Findings). Delete them
+# on the Tokens screen (Delete) or with `App.Inventory.delete_source/1`. Running again does not duplicate.
 alias App.{Findings, Inventory, Repo}
 
 hex = fn name, version, extra -> Map.merge(%{"ecosystem" => "hex", "name" => name, "version" => version, "direct" => false}, extra) end
@@ -57,13 +57,13 @@ f = fn pkg, eco, ver, fixed, sev, id, title, rec, extra ->
 end
 
 Findings.submit(projects["demo-acme-api"], "Claude", [
-  f.("plug", "hex", "1.16.0", "1.16.2", "high", "CVE-2026-21044", "Cabeçalho multipart malformado permite consumo excessivo de memória.", "mix deps.update plug", %{reachability: "reachable", evidence: "lib/app_web/endpoint.ex:14 usa Plug.Parsers com multipart"})])
+  f.("plug", "hex", "1.16.0", "1.16.2", "high", "CVE-2026-21044", "Malformed multipart header allows excessive memory consumption.", "mix deps.update plug", %{reachability: "reachable", evidence: "lib/app_web/endpoint.ex:14 uses Plug.Parsers with multipart"})])
 
 Findings.submit(projects["demo-acme-mobile"], "Claude", [
-  f.("react-native-webview", "npm", "13.8.6", "13.12.1", "high", "CVE-2026-25503", "Execução de JavaScript em origem não confiável via esquema customizado.", "pnpm up react-native-webview@13.12.1", %{reachability: "reachable", evidence: "src/screens/Help.tsx:22 abre URL externa"}),
-  f.("react-native-mmkv", "npm", "2.12.2", "2.12.4", "medium", "CVE-2026-16642", "Chave de criptografia padrão previsível quando nenhuma é informada.", "pnpm up react-native-mmkv@2.12.4", %{reachability: "unreachable", evidence: "O app sempre informa a chave em src/storage.ts:5"})])
+  f.("react-native-webview", "npm", "13.8.6", "13.12.1", "high", "CVE-2026-25503", "JavaScript execution from an untrusted origin through a custom scheme.", "pnpm up react-native-webview@13.12.1", %{reachability: "reachable", evidence: "src/screens/Help.tsx:22 opens an external URL"}),
+  f.("react-native-mmkv", "npm", "2.12.2", "2.12.4", "medium", "CVE-2026-16642", "Predictable default encryption key when none is provided.", "pnpm up react-native-mmkv@2.12.4", %{reachability: "unreachable", evidence: "The app always provides the key in src/storage.ts:5"})])
 
 Findings.submit(projects["demo-acme-web"], "GPT", [
-  f.("axios", "npm", "1.7.2", "1.7.4", "medium", "CVE-2026-27731", "SSRF em URL absoluta com baseURL configurada.", "pnpm up axios@1.7.4", %{affected_from: "1.3.2"})])
+  f.("axios", "npm", "1.7.2", "1.7.4", "medium", "CVE-2026-27731", "SSRF with an absolute URL when baseURL is configured.", "pnpm up axios@1.7.4", %{affected_from: "1.3.2"})])
 
-IO.puts("demo ok: #{map_size(projects)} aplicações")
+IO.puts("demo ok: #{map_size(projects)} applications")

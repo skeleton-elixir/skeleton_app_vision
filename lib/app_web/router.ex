@@ -24,7 +24,7 @@ defmodule AppWeb.Router do
     plug :accepts, ["json"]
   end
 
-  # Rota protegida: só libs com token de aplicação enviam dados aqui.
+  # Protected route: only libs with an application token send data here.
   pipeline :ingest do
     plug :accepts, ["json"]
     plug AppWeb.Plugs.RateLimit, scope: :ingest, by: :ip
@@ -32,7 +32,7 @@ defmodule AppWeb.Router do
     plug AppWeb.Plugs.RateLimit, scope: :ingest, by: :token
   end
 
-  # OAuth do MCP chamado por programa: sem senha do painel (é onde o cliente descobre como se autorizar).
+  # MCP OAuth called by programs: no panel password (this is where the client learns how to authorize itself).
   pipeline :oauth_public do
     plug :accepts, ["json"]
     plug AppWeb.Plugs.RateLimit, scope: :oauth, by: :ip
@@ -69,7 +69,7 @@ defmodule AppWeb.Router do
     post "/authorize", OAuthController, :decide
   end
 
-  # Saúde: sem login e sem sessão, para o proxy e o monitor de uptime.
+  # Health: no login and no session, for the proxy and the uptime monitor.
   scope "/", AppWeb do
     get "/up", HealthController, :show
   end
@@ -88,8 +88,8 @@ defmodule AppWeb.Router do
     end
   end
 
-  # Endpoint MCP (agentes externos, somente leitura). Sem `:accepts`: o transporte
-  # negocia JSON/SSE por conta própria. A autenticação é o Bearer token do agente.
+  # MCP endpoint (external agents). No `:accepts`: the transport negotiates
+  # JSON/SSE on its own. Authentication is the agent's Bearer token.
   pipeline :mcp do
     plug AppWeb.Plugs.RateLimit, scope: :mcp, by: :ip
     plug AppWeb.Plugs.McpBearerAuth

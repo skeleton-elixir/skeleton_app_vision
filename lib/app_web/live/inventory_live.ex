@@ -1,7 +1,7 @@
 defmodule AppWeb.InventoryLive do
   @moduledoc """
-  Painel de inventário e risco, desenhado como um mapa de metrô com os dados reais: cada aplicação
-  (por ambiente) é uma linha, cada componente relevante uma estação.
+  Inventory and risk panel, drawn as a subway map with the real data: each application
+  (per environment) is a line, each relevant component a station.
   """
   use AppWeb, :live_view
 
@@ -9,7 +9,7 @@ defmodule AppWeb.InventoryLive do
 
   @severity_rank %{critical: 4, high: 3, medium: 2, low: 1, info: 0}
 
-  # geometria do mapa (unidades do viewBox)
+  # map geometry (viewBox units)
   @map_w 1160
   @col_x0 270
   @col_w 92
@@ -22,7 +22,7 @@ defmodule AppWeb.InventoryLive do
 
     {:ok,
      socket
-     |> assign(:page_title, "Rede de aplicações")
+     |> assign(:page_title, gettext("Application network"))
      |> assign(:apps, apps)
      |> assign(:agents, Overview.agents())
      |> assign(:mcp_endpoint, Overview.mcp_endpoint())
@@ -52,13 +52,13 @@ defmodule AppWeb.InventoryLive do
 
   @impl true
   def handle_event("select", %{"app" => id}, socket) do
-    # A animação de entrada é só da abertura da página: depois do primeiro clique, não se repete.
+    # The entrance animation belongs to the page load only: it does not repeat after the first click.
     {:noreply, socket |> assign(:animate?, false) |> push_patch(to: ~p"/?app=#{id}")}
   end
 
   def handle_event("select", _params, socket), do: {:noreply, socket}
 
-  # ── rede ────────────────────────────────────────────────────────────────
+  # ── network ─────────────────────────────────────────────────────────────
 
   defp x(col), do: @col_x0 + col * @col_w
   defp y(row), do: @row_y0 + row * @row_h
@@ -85,7 +85,7 @@ defmodule AppWeb.InventoryLive do
     {rows, links}
   end
 
-  # sistema, runtime principal e as dependências escolhidas (com achado ou diretas)
+  # system, main runtime and the chosen dependencies (with a finding, or direct)
   defp stations(app) do
     vulnerable? = app.os.status == :vulnerable
 
@@ -150,7 +150,7 @@ defmodule AppWeb.InventoryLive do
   defp via_text(%{via: [_ | _] = path}), do: "via " <> Enum.join(path, " → ")
   defp via_text(_), do: nil
 
-  # nome da aplicação na linha: cabe no espaço antes do primeiro ponto
+  # application name on the line: fits in the space before the first station
   defp clip(name),
     do: if(String.length(name) > 19, do: String.slice(name, 0, 18) <> "…", else: name)
 
@@ -163,7 +163,7 @@ defmodule AppWeb.InventoryLive do
     |> short()
   end
 
-  # largura (em unidades do viewBox) da etiqueta atrás do rótulo da estação
+  # width (in viewBox units) of the tag behind the station label
   defp label_w(st) do
     # Capped below the column width (@col_w), so neighbours never touch.
     min(max(String.length(st.label) * 7.4, String.length(st.version) * 6.7) + 12, @col_w - 10)
@@ -175,7 +175,7 @@ defmodule AppWeb.InventoryLive do
     if String.length(n) > 11, do: String.slice(n, 0, 10) <> "…", else: n
   end
 
-  # ── dados derivados ─────────────────────────────────────────────────────
+  # ── derived data ────────────────────────────────────────────────────────
 
   defp count_sev(cves, sev), do: Enum.count(cves, &(&1.severity == sev))
 
@@ -192,23 +192,27 @@ defmodule AppWeb.InventoryLive do
     }
   end
 
-  # Já vem ordenada do Overview: achados primeiro, depois as dependências diretas.
+  # Already sorted by Overview: findings first, then direct dependencies.
   defp itinerary(deps), do: deps
 
   defp dom_id(name), do: String.replace(name, ~r/[^a-zA-Z0-9]+/, "-")
 
-  defp status_line(%{cves: []}), do: "Serviço normal"
+  defp status_line(%{cves: []}), do: gettext("Good service")
 
   defp status_line(%{cves: cves}) do
-    [{:critical, "crítica"}, {:high, "alta"}, {:medium, "média"}]
-    |> Enum.flat_map(fn {sev, label} ->
+    [:critical, :high, :medium]
+    |> Enum.flat_map(fn sev ->
       case count_sev(cves, sev) do
         0 -> []
-        n -> ["#{n} #{label}"]
+        n -> ["#{n} #{sev_count_label(sev, n)}"]
       end
     end)
     |> Enum.join(" · ")
   end
+
+  defp sev_count_label(:critical, n), do: ngettext("critical", "critical", n)
+  defp sev_count_label(:high, n), do: ngettext("high", "high", n)
+  defp sev_count_label(:medium, n), do: ngettext("medium", "medium", n)
 
   defp status_fill(%{cves: cves}) do
     cond do
@@ -219,11 +223,13 @@ defmodule AppWeb.InventoryLive do
     end
   end
 
-  defp freshness(min) when min < 60, do: "há #{min} min"
-  defp freshness(min) when min < 1440, do: "há #{div(min, 60)} h"
-  defp freshness(min), do: "há #{div(min, 1440)} dias"
+  defp freshness(min), do: gettext("%{duration} ago", duration: duration(min))
 
-  # ── estilos (classes literais para o Tailwind enxergar) ────────────────
+  defp duration(min) when min < 60, do: gettext("%{count} min", count: min)
+  defp duration(min) when min < 1440, do: gettext("%{count} h", count: div(min, 60))
+  defp duration(min), do: ngettext("%{count} day", "%{count} days", div(min, 1440))
+
+  # ── styles (literal classes so Tailwind can see them) ──────────────────
 
   @line_colors ~w(api billing web admin mobile)
   defp line_color(i) when is_integer(i),
@@ -237,11 +243,11 @@ defmodule AppWeb.InventoryLive do
   defp stack_label(:react), do: "React"
   defp stack_label(:react_native), do: "React Native"
 
-  defp sev_label(:critical), do: "Crítica"
-  defp sev_label(:high), do: "Alta"
-  defp sev_label(:medium), do: "Média"
-  defp sev_label(:low), do: "Baixa"
-  defp sev_label(:info), do: "Info"
+  defp sev_label(:critical), do: gettext("Critical")
+  defp sev_label(:high), do: gettext("High")
+  defp sev_label(:medium), do: gettext("Medium")
+  defp sev_label(:low), do: gettext("Low")
+  defp sev_label(:info), do: gettext("Info")
 
   defp sev_chip(:critical), do: "bg-v-crit text-white"
   defp sev_chip(:high), do: "bg-v-high text-white"
@@ -266,14 +272,14 @@ defmodule AppWeb.InventoryLive do
   defp sev_stroke(:medium), do: "stroke-v-med"
   defp sev_stroke(_), do: "stroke-v-muted"
 
-  defp reach_label(:reachable), do: "Alcançável"
-  defp reach_label(:unreachable), do: "Sem caminho de chamada"
-  defp reach_label(:unknown), do: "Sem análise"
+  defp reach_label(:reachable), do: gettext("Reachable")
+  defp reach_label(:unreachable), do: gettext("No call path")
+  defp reach_label(:unknown), do: gettext("Not analyzed")
 
   defp reach_chip(:reachable), do: "bg-v-ink text-v-paper"
   defp reach_chip(_), do: "bg-v-sunk text-v-muted"
 
-  # ── componentes ─────────────────────────────────────────────────────────
+  # ── components ──────────────────────────────────────────────────────────
 
   attr :status, :atom, required: true
   attr :severity, :atom, default: nil
@@ -333,16 +339,18 @@ defmodule AppWeb.InventoryLive do
       <.site_header active={:map} />
       <main class="mx-auto max-w-[760px] px-6 pb-24 pt-16">
         <section id="empty-state" class="v-card p-8">
-          <h1 class="text-3xl font-semibold">Nenhuma aplicação reportou ainda</h1>
+          <h1 class="text-3xl font-semibold">{gettext("No application has reported yet")}</h1>
           <p class="mt-3 text-v-muted">
-            O mapa nasce do que as libs enviam. Cadastre a primeira aplicação, copie o token e suba a aplicação com a lib instalada: ela aparece aqui sozinha.
+            {gettext(
+              "The map is drawn from what the libs send. Register the first application, copy the token and deploy the application with the lib installed: it shows up here on its own."
+            )}
           </p>
           <.link
             id="empty-go-tokens"
             navigate={~p"/tokens"}
             class="mt-6 inline-flex rounded-full bg-v-ink px-5 py-2.5 text-sm font-semibold text-v-paper"
           >
-            Criar a primeira aplicação
+            {gettext("Create the first application")}
           </.link>
         </section>
       </main>
@@ -367,7 +375,11 @@ defmodule AppWeb.InventoryLive do
                 {String.first(a.name)}
               </span>
             </span>
-            MCP {@mcp_version} · {Enum.count(@agents, &(&1.state == :active))} agente ativo
+            MCP {@mcp_version} · {ngettext(
+              "%{count} active agent",
+              "%{count} active agents",
+              Enum.count(@agents, &(&1.state == :active))
+            )}
           </div>
         </:aside>
       </.site_header>
@@ -382,7 +394,13 @@ defmodule AppWeb.InventoryLive do
             id="fleet-title"
             class="max-w-[20ch] text-balance text-[2.6rem] font-semibold leading-[1.04] sm:text-[3.1rem]"
           >
-            {@fleet.total} vulnerabilidades em {@fleet.apps_hit} de {@fleet.apps} aplicações
+            {ngettext(
+              "%{count} vulnerability in %{hit} of %{apps} applications",
+              "%{count} vulnerabilities in %{hit} of %{apps} applications",
+              @fleet.total,
+              hit: @fleet.apps_hit,
+              apps: @fleet.apps
+            )}
           </h1>
           <div class="v-card flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-4 text-[15px]">
             <p
@@ -391,22 +409,24 @@ defmodule AppWeb.InventoryLive do
             >
               <span class={["size-3 rounded-[4px]", sev_bg(sev)]}></span>
               <span class="font-semibold">{n}</span>
-              <span class="text-v-muted">{String.downcase(sev_label(sev))}{if n == 1,
-                do: "",
-                else: "s"}</span>
+              <span class="text-v-muted">{sev_count_label(sev, n)}</span>
             </p>
           </div>
         </section>
 
-        <%!-- O mapa --%>
-        <section id="network-map-panel" aria-label="Mapa da rede" class="v-card mt-6 p-5 sm:p-7">
+        <%!-- The map --%>
+        <section
+          id="network-map-panel"
+          aria-label={gettext("Network map")}
+          class="v-card mt-6 p-5 sm:p-7"
+        >
           <div class="v-scroll overflow-x-auto">
             <svg
               id="network-map"
               viewBox={"0 0 #{@map_w} #{@map_h}"}
               class={["block min-w-[980px] w-full", @animate? && "v-anim"]}
               role="group"
-              aria-label="Mapa da rede de aplicações"
+              aria-label={gettext("Application network map")}
             >
               <rect
                 :for={l <- @links}
@@ -426,7 +446,9 @@ defmodule AppWeb.InventoryLive do
                 data-active={to_string(row.app.id == @selected.id)}
                 role="button"
                 tabindex="0"
-                aria-label={"Linha #{row.app.name}: #{status_line(row.app)}"}
+                aria-label={
+                  gettext("Line %{name}: %{status}", name: row.app.name, status: status_line(row.app))
+                }
                 aria-pressed={to_string(row.app.id == @selected.id)}
                 phx-click="select"
                 phx-keyup="select"
@@ -528,19 +550,19 @@ defmodule AppWeb.InventoryLive do
                 r="6"
                 class="fill-v-paper stroke-v-ink"
                 stroke-width="3"
-              /></svg> em dia
+              /></svg> {gettext("up to date")}
             </li>
             <li class="flex items-center gap-2">
               <svg viewBox="-12 -12 24 24" class="size-5" aria-hidden="true"><.marker
                 status={:vulnerable}
                 severity={:high}
-              /></svg> CVE no caminho de chamada
+              /></svg> {gettext("CVE in the call path")}
             </li>
             <li class="flex items-center gap-2">
               <svg viewBox="-12 -12 24 24" class="size-5" aria-hidden="true">
                 <.marker status={:vulnerable} severity={:high} reach={:unreachable} />
               </svg>
-              CVE sem caminho de chamada
+              {gettext("CVE without a call path")}
             </li>
             <li class="flex items-center gap-2">
               <svg viewBox="0 0 16 28" class="h-5 w-3" aria-hidden="true"><rect
@@ -551,13 +573,13 @@ defmodule AppWeb.InventoryLive do
                 rx="6"
                 class="fill-v-paper stroke-v-ink"
                 stroke-width="2.5"
-              /></svg> baldeação: pacote usado em duas linhas
+              /></svg> {gettext("interchange: package used on two lines")}
             </li>
-            <li class="hidden basis-full sm:block">Passe o mouse numa linha para ver as estações</li>
+            <li class="hidden basis-full sm:block">{gettext("Hover a line to see its stations")}</li>
           </ul>
         </section>
 
-        <%!-- Linha selecionada --%>
+        <%!-- Selected line --%>
         <div
           id="app-detail"
           class="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start"
@@ -572,7 +594,7 @@ defmodule AppWeb.InventoryLive do
                 <div>
                   <h2 id="detail-title" class="text-3xl font-semibold">{@selected.name}</h2>
                   <p class="text-sm text-v-muted">
-                    {stack_label(@selected.stack)} · {@selected.env} · último reporte {freshness(
+                    {stack_label(@selected.stack)} · {@selected.env} · {gettext("last report")} {freshness(
                       @selected.reported_min
                     )}
                     <span :if={@selected.git_sha} id="git-sha">
@@ -601,27 +623,28 @@ defmodule AppWeb.InventoryLive do
               >
                 <.icon name="hero-clock" class="mt-0.5 size-5 shrink-0 text-v-crit" />
                 <p>
-                  <strong class="font-semibold">Dados possivelmente defasados.</strong>
-                  Esta linha não envia há {String.replace(
-                    freshness(@selected.reported_min),
-                    "há ",
-                    ""
-                  )}; o inventário pode não refletir produção.
+                  <strong class="font-semibold">{gettext("Data may be out of date.")}</strong>
+                  {gettext(
+                    "This line has not reported for %{duration}; the inventory may not reflect production.",
+                    duration: duration(@selected.reported_min)
+                  )}
                 </p>
               </div>
 
               <div id="system-panel" class="mt-8 border-t border-v-hair pt-8">
-                <.panel_title color={@lc}>Sistema e runtime</.panel_title>
+                <.panel_title color={@lc}>{gettext("System and runtime")}</.panel_title>
                 <dl class="mt-5 grid grid-cols-2 gap-x-8 gap-y-5">
                   <div class="col-span-2">
-                    <dt class="text-xs uppercase tracking-wider text-v-muted">Sistema operacional</dt>
+                    <dt class="text-xs uppercase tracking-wider text-v-muted">
+                      {gettext("Operating system")}
+                    </dt>
                     <dd class="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">
                       {@selected.os.name}
                       <span
                         :if={@selected.os.status == :vulnerable}
                         class="rounded-md bg-v-crit px-1.5 py-0.5 text-[11px] font-bold uppercase text-white"
                       >
-                        CVE na base
+                        {gettext("CVE in the base image")}
                       </span>
                     </dd>
                     <dd class="font-mono text-xs text-v-muted">
@@ -637,7 +660,7 @@ defmodule AppWeb.InventoryLive do
             </div>
 
             <div class="v-card p-6">
-              <.panel_title color={@lc}>Itinerário, risco primeiro</.panel_title>
+              <.panel_title color={@lc}>{gettext("Itinerary, risk first")}</.panel_title>
               <ol id="itinerary" class="ml-[10px] mt-5 border-l-[6px] border-(--lc)">
                 <li
                   :for={dep <- itinerary(@selected.deps)}
@@ -684,7 +707,7 @@ defmodule AppWeb.InventoryLive do
                     :if={dep.status == :ok}
                     class="w-[4.6rem] text-center text-[11px] uppercase tracking-wide text-v-muted/60"
                   >
-                    em dia
+                    {gettext("up to date")}
                   </span>
                 </li>
               </ol>
@@ -693,14 +716,18 @@ defmodule AppWeb.InventoryLive do
                 id="deps-more"
                 class="mt-4 text-sm text-v-muted"
               >
-                Mostrando {length(@selected.deps)} de {@selected.deps_total} dependências (achados e diretas primeiro). A lista completa está no MCP.
+                {gettext(
+                  "Showing %{shown} of %{total} dependencies (findings and direct ones first). The full list is available over MCP.",
+                  shown: length(@selected.deps),
+                  total: @selected.deps_total
+                )}
               </p>
             </div>
           </section>
 
           <section
             class="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start"
-            aria-label="Avisos e relatório do agente"
+            aria-label={gettext("Advisories and agent report")}
           >
             <div
               :if={@selected.findings != []}
@@ -708,7 +735,7 @@ defmodule AppWeb.InventoryLive do
               class="rounded-3xl bg-v-ink p-6 text-v-paper"
             >
               <p class="text-xs font-semibold uppercase tracking-wider opacity-60">
-                Relatório do agente · via MCP
+                {gettext("Agent report · via MCP")}
               </p>
               <ul class="mt-4 space-y-6">
                 <li :for={f <- @selected.findings}>
@@ -759,16 +786,19 @@ defmodule AppWeb.InventoryLive do
                     id={"cve-#{cve.id}-propagated"}
                     class="mt-2 rounded-xl bg-v-sunk px-3 py-2 text-xs text-v-muted"
                   >
-                    Propagado de <strong class="text-v-ink">{cve.propagated_from}</strong>
+                    {gettext("Propagated from")}
+                    <strong class="text-v-ink">{cve.propagated_from}</strong>
                     · {if cve.confidence == "exact",
-                      do: "mesma versão",
-                      else: "versão provavelmente afetada"}. Falta confirmar no código desta aplicação.
+                      do: gettext("same version"),
+                      else: gettext("version probably affected")}. {gettext(
+                      "Still to be confirmed in this application's code."
+                    )}
                   </p>
                   <p :if={cve.fixed_in} class="mt-2 flex items-center gap-2 font-mono text-[13px]">
                     <span class="text-v-crit">{cve.installed}</span>
                     <.icon name="hero-arrow-right-mini" class="size-4 text-v-muted" />
                     <span class="font-semibold text-v-ok">{cve.fixed_in}</span>
-                    <span class="font-sans text-xs text-v-muted">versão corrigida</span>
+                    <span class="font-sans text-xs text-v-muted">{gettext("fixed version")}</span>
                   </p>
                   <p :if={!cve.fixed_in} class="mt-2 font-mono text-[13px]">
                     <span class="text-v-crit">{cve.installed}</span>
@@ -815,25 +845,27 @@ defmodule AppWeb.InventoryLive do
                 class="mt-5 flex items-center gap-3 rounded-2xl bg-v-ok/10 p-4 text-sm"
               >
                 <.icon name="hero-shield-check" class="size-5 text-v-ok" />
-                Serviço normal: nenhuma vulnerabilidade conhecida nesta linha.
+                {gettext("Good service: no known vulnerability on this line.")}
               </p>
             </div>
           </section>
         </div>
 
-        <%!-- Conexões --%>
+        <%!-- Connections --%>
         <footer
           id="agents-panel"
-          aria-label="Agentes de IA"
+          aria-label={gettext("AI agents")}
           class="v-card mt-6 grid gap-8 p-6 text-sm md:grid-cols-2"
         >
           <div>
-            <h3 class="font-semibold">Agentes conectados via MCP {@mcp_version}</h3>
+            <h3 class="font-semibold">{gettext("Agents connected via MCP")} {@mcp_version}</h3>
             <p class="mt-1 max-w-[52ch] text-v-muted">
-              Qualquer agente compatível lê o inventário e devolve o que está errado e como corrigir.
+              {gettext(
+                "Any compatible agent reads the inventory and reports back what is wrong and how to fix it."
+              )}
             </p>
             <p :if={@agents == []} id="agents-none" class="mt-4 text-v-muted">
-              Nenhum acesso de IA criado ainda. Crie um em <.link
+              {gettext("No AI access created yet. Create one in")} <.link
                 navigate={~p"/tokens"}
                 class="font-medium text-v-ink underline underline-offset-2"
               >

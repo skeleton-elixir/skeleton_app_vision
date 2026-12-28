@@ -1,8 +1,8 @@
 defmodule AppWeb.SettingsLive do
   @moduledoc """
-  Configurações do skeleton-app-vision. Hoje: os avisos ativos por webhook (Slack, Discord, n8n...): a URL, o que
-  avisar e o prazo de silêncio de uma aplicação. A URL contém o segredo do webhook, então depois de salva
-  só aparece mascarada.
+  skeleton-app-vision settings. Today: the active webhook alerts (Slack, Discord, n8n...): the URL, what
+  to alert on and how long an application may stay silent. The URL holds the webhook secret, so once saved
+  it is only shown masked.
   """
   use AppWeb, :live_view
 
@@ -14,12 +14,12 @@ defmodule AppWeb.SettingsLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "Configurações")
+     |> assign(:page_title, gettext("Settings"))
      |> assign(:typed_url, nil)
      |> load()}
   end
 
-  # ── eventos ──────────────────────────────────────────────────────────────
+  # ── events ───────────────────────────────────────────────────────────────
 
   @impl true
   def handle_event("validate", %{"settings" => params}, socket) do
@@ -43,7 +43,7 @@ defmodule AppWeb.SettingsLive do
          socket
          |> assign(:typed_url, nil)
          |> load()
-         |> put_flash(:info, "Configurações salvas.")}
+         |> put_flash(:info, gettext("Settings saved."))}
 
       {:error, errors} ->
         {:noreply, assign(socket, :form, to_form(params, as: :settings, errors: errors))}
@@ -60,14 +60,17 @@ defmodule AppWeb.SettingsLive do
 
     {:noreply,
      case result do
-       :ok -> put_flash(socket, :info, "Mensagem de teste enviada. Confira no canal.")
-       {:error, reason} -> put_flash(socket, :error, "Não consegui enviar o teste: #{reason}.")
+       :ok ->
+         put_flash(socket, :info, gettext("Test message sent. Check the channel."))
+
+       {:error, reason} ->
+         put_flash(socket, :error, gettext("Could not send the test: %{reason}.", reason: reason))
      end}
   end
 
   def handle_event("remove_webhook", _params, socket) do
     Settings.delete("webhook_url")
-    {:noreply, socket |> load() |> put_flash(:info, "Webhook removido. Os avisos pararam.")}
+    {:noreply, socket |> load() |> put_flash(:info, gettext("Webhook removed. Alerts stopped."))}
   end
 
   def handle_event("save_history", %{"history" => %{"days" => days}}, socket) do
@@ -81,7 +84,7 @@ defmodule AppWeb.SettingsLive do
     end
   end
 
-  # ── dados ────────────────────────────────────────────────────────────────
+  # ── data ─────────────────────────────────────────────────────────────────
 
   defp load(socket) do
     url = Settings.webhook_url()
@@ -111,11 +114,13 @@ defmodule AppWeb.SettingsLive do
     errors =
       [
         if(url && !Regex.match?(@url, url),
-          do: {:webhook_url, {"use o endereço completo do webhook (https://…)", []}}
+          do:
+            {:webhook_url,
+             {dgettext_noop("errors", "use the full webhook address (https://…)"), []}}
         ),
         case Integer.parse(String.trim(to_string(hours))) do
           {n, ""} when n in 1..720 -> nil
-          _ -> {:stale_after_hours, {"informe de 1 a 720 horas", []}}
+          _ -> {:stale_after_hours, {dgettext_noop("errors", "enter from 1 to 720 hours"), []}}
         end
       ]
       |> Enum.reject(&is_nil/1)
@@ -135,7 +140,7 @@ defmodule AppWeb.SettingsLive do
     end
   end
 
-  # Caixa de marcar legível: preta quando marcada, borda escura quando não (o padrão do tema some no branco).
+  # Readable checkbox: black when checked, dark border when not (the theme default vanishes on white).
   attr :field, Phoenix.HTML.FormField, required: true
   attr :label, :string, required: true
 
@@ -177,14 +182,15 @@ defmodule AppWeb.SettingsLive do
 
       <main class="mx-auto max-w-[1240px] px-6 pb-24">
         <h1 class="max-w-[22ch] text-balance text-[2.2rem] font-semibold leading-[1.05] sm:text-[2.8rem]">
-          Configurações
+          {gettext("Settings")}
         </h1>
 
         <section id="notifications-panel" class="v-card mt-8 max-w-[760px] p-6">
-          <h2 class="text-xl font-semibold">Avisos</h2>
+          <h2 class="text-xl font-semibold">{gettext("Alerts")}</h2>
           <p class="mt-1 max-w-[62ch] text-sm leading-relaxed text-v-muted">
-            O skeleton-app-vision manda uma mensagem para um canal quando surge um achado crítico ou alto, e quando uma
-            aplicação Elixir para de reportar. Funciona com Slack, Discord, n8n e qualquer serviço que receba um webhook.
+            {gettext(
+              "skeleton-app-vision sends a message to a channel when a critical or high finding shows up, and when an Elixir application stops reporting. It works with Slack, Discord, n8n and any service that accepts a webhook."
+            )}
           </p>
 
           <p
@@ -193,20 +199,20 @@ defmodule AppWeb.SettingsLive do
             class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-v-sunk px-4 py-3 text-sm"
           >
             <.icon name="hero-bell-alert" class="size-5 text-v-ok" />
-            <span>Webhook ativo:</span>
+            <span>{gettext("Active webhook:")}</span>
             <code class="font-mono text-xs">{@masked_url}</code>
             <span :if={@url_source == :env} class="text-xs text-v-muted">
-              (vem da variável NOTIFY_WEBHOOK_URL da stack)
+              {gettext("(comes from the stack's NOTIFY_WEBHOOK_URL variable)")}
             </span>
             <button
               :if={@url_source == :screen}
               id="remove-webhook"
               type="button"
               phx-click="remove_webhook"
-              data-confirm="Remover o webhook? Os avisos param até você configurar outro."
+              data-confirm={gettext("Remove the webhook? Alerts stop until you set up another one.")}
               class="ml-auto rounded-full border border-v-hair bg-v-paper px-3.5 py-1 text-sm text-v-crit transition-colors duration-200 hover:border-v-crit"
             >
-              Remover
+              {gettext("Remove")}
             </button>
           </p>
           <p
@@ -214,7 +220,9 @@ defmodule AppWeb.SettingsLive do
             id="webhook-none"
             class="mt-5 flex items-center gap-3 rounded-2xl bg-v-sunk px-4 py-3 text-sm text-v-muted"
           >
-            <.icon name="hero-bell-slash" class="size-5" /> Nenhum webhook configurado: não há avisos.
+            <.icon name="hero-bell-slash" class="size-5" /> {gettext(
+              "No webhook configured: there are no alerts."
+            )}
           </p>
 
           <.form
@@ -228,8 +236,8 @@ defmodule AppWeb.SettingsLive do
               field={@form[:webhook_url]}
               label={
                 if(@masked_url,
-                  do: "Trocar o webhook (deixe em branco para manter)",
-                  else: "URL do webhook"
+                  do: gettext("Replace the webhook (leave blank to keep it)"),
+                  else: gettext("Webhook URL")
                 )
               }
               placeholder="https://hooks.slack.com/services/…"
@@ -239,16 +247,22 @@ defmodule AppWeb.SettingsLive do
             />
 
             <fieldset class="space-y-3">
-              <legend class="text-sm font-medium text-v-ink">Avisar quando</legend>
-              <.toggle field={@form[:notify_findings]} label="surgir um achado crítico ou alto" />
-              <.toggle field={@form[:notify_stale]} label="uma aplicação Elixir parar de reportar" />
+              <legend class="text-sm font-medium text-v-ink">{gettext("Alert when")}</legend>
+              <.toggle
+                field={@form[:notify_findings]}
+                label={gettext("a critical or high finding shows up")}
+              />
+              <.toggle
+                field={@form[:notify_stale]}
+                label={gettext("an Elixir application stops reporting")}
+              />
             </fieldset>
 
             <div class="max-w-[16rem]">
               <.input
                 field={@form[:stale_after_hours]}
                 type="number"
-                label="Horas sem reportar até avisar"
+                label={gettext("Hours without reporting before alerting")}
                 min="1"
                 max="720"
                 class={field_class()}
@@ -262,7 +276,7 @@ defmodule AppWeb.SettingsLive do
                 type="submit"
                 class="rounded-xl bg-v-ink px-5 py-2.5 text-[15px] font-semibold text-v-paper transition-opacity duration-200 hover:opacity-90"
               >
-                Salvar
+                {gettext("Save")}
               </button>
               <button
                 id="test-webhook"
@@ -270,7 +284,7 @@ defmodule AppWeb.SettingsLive do
                 phx-click="test"
                 class="rounded-xl border border-v-hair bg-v-paper px-5 py-2.5 text-[15px] transition-colors duration-200 hover:border-v-ink"
               >
-                Enviar mensagem de teste
+                {gettext("Send test message")}
               </button>
             </div>
           </.form>
@@ -280,34 +294,40 @@ defmodule AppWeb.SettingsLive do
             class="mt-6 rounded-2xl border border-v-hair bg-v-sunk/60 px-5 py-4"
           >
             <summary class="cursor-pointer text-[15px] font-semibold">
-              Onde conseguir a URL do webhook
+              {gettext("Where to get the webhook URL")}
             </summary>
             <dl class="mt-4 space-y-4 text-sm leading-relaxed">
               <div>
                 <dt class="font-semibold">Slack</dt>
                 <dd class="text-v-muted">
-                  Crie um app em api.slack.com/apps, ative <em>Incoming Webhooks</em>, adicione ao canal e copie a URL
-                  (começa com <code class="font-mono text-v-ink">https://hooks.slack.com/services/</code>).
+                  {gettext("Create an app at api.slack.com/apps, enable")} <em>Incoming Webhooks</em>, {gettext(
+                    "add it to the channel and copy the URL"
+                  )} ({gettext("starts with")} <code class="font-mono text-v-ink">https://hooks.slack.com/services/</code>).
                 </dd>
               </div>
               <div>
                 <dt class="font-semibold">Discord</dt>
                 <dd class="text-v-muted">
-                  No canal: <em>Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL</em>.
+                  {gettext("In the channel:")} <em>{gettext("Edit channel → Integrations → Webhooks → New webhook → Copy URL")}</em>.
                 </dd>
               </div>
               <div>
                 <dt class="font-semibold">n8n</dt>
                 <dd class="text-v-muted">
-                  Adicione um nó <em>Webhook</em>
-                  (método POST) e copie a <em>Production URL</em>. O skeleton-app-vision envia
-                  um JSON com os campos <code class="font-mono text-v-ink">text</code>
-                  e <code class="font-mono text-v-ink">content</code>, e daí você decide para onde mandar.
+                  {gettext("Add a node")} <em>Webhook</em>
+                  {gettext("(POST method) and copy the")} <em>Production URL</em>. {gettext(
+                    "skeleton-app-vision sends a JSON with the fields"
+                  )} <code class="font-mono text-v-ink">text</code>
+                  {gettext("and")} <code class="font-mono text-v-ink">content</code>, {gettext(
+                    "and from there you decide where to send it."
+                  )}
                 </dd>
               </div>
             </dl>
             <p class="mt-4 text-sm text-v-muted">
-              A URL guarda o segredo do canal: depois de salva, aparece só mascarada nesta tela.
+              {gettext(
+                "The URL holds the channel's secret: once saved, this screen only shows it masked."
+              )}
             </p>
           </details>
         </section>

@@ -1,7 +1,7 @@
 defmodule App.Mcp.Tools.ListApplications do
   @moduledoc """
-  Lista todas as aplicações monitoradas (stack, ambiente, quando subiram, quando
-  foi o último sinal) e quantos componentes cada uma tem. Ponto de partida de qualquer análise.
+  Lists every monitored application (stack, environment, when it was deployed, when the last
+  heartbeat came) and how many components each has. Starting point of any analysis.
   """
   use Anubis.Server.Component, type: :tool
 

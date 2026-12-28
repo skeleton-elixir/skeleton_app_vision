@@ -30,23 +30,23 @@ defmodule AppWeb.InventoryLiveTest do
         installed_version: "1.16.0",
         fixed_in: "1.16.2",
         severity: "high",
-        title: "Multipart malformado consome memória",
+        title: "Malformed multipart consumes memory",
         recommendation: "mix deps.update plug"
       },
       extra
     )
   end
 
-  # As cores das linhas são montadas pelo nome no código (var(--color-v-line-#{nome})): o Tailwind só as
-  # mantém no CSS final com `@theme static`. Sem isso, em produção sobram só as usadas por extenso.
-  test "o tema mantém todas as cores de linha no CSS final" do
+  # Line colors are assembled by name in the code (var(--color-v-line-#{name})): Tailwind only
+  # keeps them in the final CSS with `@theme static`. Without it, production keeps only the literal ones.
+  test "the theme keeps every line color in the final CSS" do
     css = File.read!("assets/css/app.css")
 
     assert css =~ "@theme static"
     for name <- ~w(api billing web admin mobile), do: assert(css =~ "--color-v-line-#{name}:")
   end
 
-  test "sem nenhuma aplicação, mostra o passo para criar a primeira", %{conn: conn} do
+  test "without any application, shows the step to create the first one", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#empty-state")
@@ -54,14 +54,14 @@ defmodule AppWeb.InventoryLiveTest do
     refute has_element?(view, "#network-map")
   end
 
-  test "aplicação cadastrada que ainda não reportou não aparece no mapa", %{conn: conn} do
+  test "a registered application that has not reported is not on the map", %{conn: conn} do
     {_project, _token} = project_fixture()
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#empty-state")
   end
 
-  describe "com aplicações que reportaram" do
+  describe "with applications that reported" do
     setup do
       {api, _} = project_fixture(%{name: "acme-api"})
       {web, _} = project_fixture(%{name: "acme-web", stack: "react"})
@@ -70,7 +70,7 @@ defmodule AppWeb.InventoryLiveTest do
       %{api: api, web: web}
     end
 
-    test "cada aplicação vira uma linha do mapa", %{conn: conn, api: api, web: web} do
+    test "each application becomes a line on the map", %{conn: conn, api: api, web: web} do
       {:ok, view, _html} = live(conn, ~p"/")
 
       assert has_element?(view, "#app-#{api.id}")
@@ -80,7 +80,7 @@ defmodule AppWeb.InventoryLiveTest do
       refute has_element?(view, "#empty-state")
     end
 
-    test "o achado de um agente aparece, e o propagado vem marcado", %{
+    test "an agent's finding shows up, and the propagated one is marked", %{
       conn: conn,
       api: api,
       web: web
@@ -100,7 +100,7 @@ defmodule AppWeb.InventoryLiveTest do
       refute has_element?(view, "#cve-#{own.id}-propagated")
     end
 
-    test "abre por padrão a linha de maior risco", %{conn: conn, api: api, web: web} do
+    test "opens the highest-risk line by default", %{conn: conn, api: api, web: web} do
       {:ok, _} = Findings.submit(web, "claude", [finding()])
 
       {:ok, view, _html} = live(conn, ~p"/")
@@ -109,7 +109,7 @@ defmodule AppWeb.InventoryLiveTest do
       refute has_element?(view, "#cve-empty-api-#{api.id}")
     end
 
-    test "mostra o commit, com link quando o repositório é conhecido", %{conn: conn, api: api} do
+    test "shows the commit, linked when the repository is known", %{conn: conn, api: api} do
       source = App.Repo.get!(App.Inventory.Source, api.source_id)
 
       {:ok, _} =
@@ -130,7 +130,7 @@ defmodule AppWeb.InventoryLiveTest do
              )
     end
 
-    test "sem repositório, o commit aparece sem link", %{conn: conn, api: api} do
+    test "without a repository, the commit shows without a link", %{conn: conn, api: api} do
       {:ok, _} =
         Inventory.record_snapshot(
           api,
@@ -143,7 +143,7 @@ defmodule AppWeb.InventoryLiveTest do
       refute has_element?(view, "#git-sha a")
     end
 
-    test "seleciona uma linha ao clicar no mapa", %{conn: conn, api: api} do
+    test "selects a line on map click", %{conn: conn, api: api} do
       {:ok, view, _html} = live(conn, ~p"/")
 
       view |> element("#app-#{api.id}") |> render_click()
@@ -152,12 +152,12 @@ defmodule AppWeb.InventoryLiveTest do
       assert has_element?(view, "#app-detail", "acme-api")
     end
 
-    test "parâmetro de aplicação inexistente cai na de maior risco", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/?app=nao-existe")
+    test "a missing application parameter falls back to the highest risk", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/?app=does-not-exist")
       assert has_element?(view, "#app-detail")
     end
 
-    test "o rodapé não mostra endereço de ingestão, e avisa quando não há acesso de IA", %{
+    test "the footer shows no ingestion address, and says when there is no AI access", %{
       conn: conn
     } do
       {:ok, view, _html} = live(conn, ~p"/")
@@ -168,7 +168,7 @@ defmodule AppWeb.InventoryLiveTest do
       assert has_element?(view, "#mcp-endpoint")
     end
 
-    test "só aparecem agentes de IA cadastrados e não revogados", %{conn: conn} do
+    test "only registered, non-revoked AI agents are shown", %{conn: conn} do
       {:ok, _token, _} = App.Agents.create_token(%{name: "Claude Code"})
 
       {:ok, view, _html} = live(conn, ~p"/")

@@ -21,7 +21,7 @@ defmodule AppWeb.FindingsLiveTest do
         installed_version: "1.16.0",
         fixed_in: "1.16.2",
         severity: "high",
-        title: "Multipart malformado consome memória"
+        title: "Malformed multipart consumes memory"
       },
       extra
     )
@@ -35,14 +35,14 @@ defmodule AppWeb.FindingsLiveTest do
     %{api: api, web: web}
   end
 
-  test "sem achados, mostra o vazio", %{conn: conn} do
+  test "without findings, shows the empty state", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/findings")
 
     assert has_element?(view, "#findings-empty")
     assert has_element?(view, "#nav-findings")
   end
 
-  test "lista os abertos de todas as aplicações, com o propagado marcado", %{
+  test "lists open findings of all applications, with the propagated one marked", %{
     conn: conn,
     api: api,
     web: web
@@ -60,7 +60,7 @@ defmodule AppWeb.FindingsLiveTest do
     assert has_element?(view, "#tab-open", "2")
   end
 
-  test "filtra por aplicação", %{conn: conn, api: api, web: web} do
+  test "filters by application", %{conn: conn, api: api, web: web} do
     {:ok, _} = Findings.submit(api, "claude", [finding()])
     [own] = Findings.list(api, "open")
     [propagated] = Findings.list(web, "open")
@@ -73,24 +73,24 @@ defmodule AppWeb.FindingsLiveTest do
     refute has_element?(view, "#findings-#{own.id}")
   end
 
-  test "resolvidos mostram como foram resolvidos", %{conn: conn, api: api} do
+  test "resolved ones show how they were resolved", %{conn: conn, api: api} do
     {:ok, _} = Findings.submit(api, "claude", [finding()])
     {:ok, _} = Inventory.record_snapshot(api, payload("1.16.2"))
     [resolved] = Findings.list(api, "resolved")
 
     {:ok, view, _html} = live(conn, ~p"/findings?status=resolved")
 
-    assert has_element?(view, "#findings-#{resolved.id}-resolution", "versão corrigida")
+    assert has_element?(view, "#findings-#{resolved.id}-resolution", "fixed version")
     refute has_element?(view, "#reopen-#{resolved.id}")
   end
 
-  test "descartado mostra o motivo e pode ser reaberto", %{conn: conn, api: api} do
+  test "a dismissed one shows the reason and can be reopened", %{conn: conn, api: api} do
     {:ok, _} = Findings.submit(api, "claude", [finding()])
     [open] = Findings.list(api, "open")
-    {:ok, _} = Findings.dismiss(open, "claude", "não usamos multipart")
+    {:ok, _} = Findings.dismiss(open, "claude", "we do not use multipart")
 
     {:ok, view, _html} = live(conn, ~p"/findings?status=dismissed")
-    assert has_element?(view, "#findings-#{open.id}-resolution", "não usamos multipart")
+    assert has_element?(view, "#findings-#{open.id}-resolution", "we do not use multipart")
 
     view |> element("#reopen-#{open.id}") |> render_click()
 
@@ -101,19 +101,19 @@ defmodule AppWeb.FindingsLiveTest do
              Findings.list(api, "open") |> Enum.filter(&(&1.id == open.id))
   end
 
-  test "status inválido cai em abertos", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/findings?status=lixo")
+  test "an invalid status falls back to open", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/findings?status=junk")
     assert has_element?(view, "#tab-open[aria-current=page]")
   end
 
   describe "Findings.reopen/1" do
-    test "só reabre descartado", %{api: api} do
+    test "only reopens dismissed ones", %{api: api} do
       {:ok, _} = Findings.submit(api, "claude", [finding()])
       [open] = Findings.list(api, "open")
 
       assert {:error, :not_dismissed} = Findings.reopen(open)
 
-      {:ok, dismissed} = Findings.dismiss(open, "claude", "motivo qualquer")
+      {:ok, dismissed} = Findings.dismiss(open, "claude", "some reason")
       assert {:ok, %{status: "open", resolved_at: nil}} = Findings.reopen(dismissed)
     end
   end

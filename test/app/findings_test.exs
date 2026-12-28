@@ -32,7 +32,7 @@ defmodule App.FindingsTest do
         installed_version: "1.16.0",
         fixed_in: "1.16.2",
         severity: "high",
-        title: "Multipart malformado consome memória",
+        title: "Malformed multipart consumes memory",
         recommendation: "mix deps.update plug"
       },
       overrides
@@ -46,7 +46,7 @@ defmodule App.FindingsTest do
   end
 
   describe "submit/3" do
-    test "cria o achado e devolve o status atual", %{project: project} do
+    test "creates the finding and returns the current status", %{project: project} do
       assert {:ok, %{results: [result], counts: counts}} =
                Findings.submit(project, "Claude", [finding()])
 
@@ -55,7 +55,7 @@ defmodule App.FindingsTest do
       assert counts == %{"open" => 1, "resolved" => 0, "dismissed" => 0}
     end
 
-    test "reenviar o mesmo achado atualiza, não duplica", %{project: project} do
+    test "sending the same finding again updates it, without duplicating", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
 
       {:ok, %{results: [result]}} =
@@ -68,15 +68,15 @@ defmodule App.FindingsTest do
       assert length(Findings.list(project)) == 1
     end
 
-    test "rejeita envio vazio e acima do limite", %{project: project} do
+    test "rejects an empty submission and one above the limit", %{project: project} do
       assert {:error, _} = Findings.submit(project, "Claude", [])
       assert {:error, msg} = Findings.submit(project, "Claude", List.duplicate(finding(), 101))
       assert msg =~ "100"
     end
   end
 
-  describe "reconciliação com o inventário" do
-    test "app sobe com a versão corrigida → achado resolvido sozinho", %{project: project} do
+  describe "reconciliation with the inventory" do
+    test "app deployed with the fixed version → finding resolves itself", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
 
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.2"))
@@ -89,7 +89,7 @@ defmodule App.FindingsTest do
       assert f.resolved_snapshot_id != nil
     end
 
-    test "versão mudou mas ainda abaixo da corrigida → continua aberto", %{project: project} do
+    test "version changed but still below the fixed one → stays open", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
 
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.1"))
@@ -100,13 +100,13 @@ defmodule App.FindingsTest do
       assert f.current_version == "1.16.1"
     end
 
-    test "mesma versão → continua aberto", %{project: project} do
+    test "same version → stays open", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
       Findings.reconcile(project)
       assert [%{status: "open"}] = Findings.list(project)
     end
 
-    test "pacote removido → resolvido", %{project: project} do
+    test "package removed → resolved", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
 
       only_phoenix =
@@ -121,30 +121,30 @@ defmodule App.FindingsTest do
       assert f.resolution == "auto_package_removed"
     end
 
-    test "sem fixed_in, qualquer mudança de versão resolve", %{project: project} do
+    test "without fixed_in, any version change resolves", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding(%{fixed_in: nil})])
       {:ok, _} = Inventory.record_snapshot(project, payload("1.17.0"))
 
       assert [%{status: "resolved"}] = Findings.list(project)
     end
 
-    test "versões não semver (1.16 vs 1.16.2) comparam sem quebrar", %{project: project} do
+    test "non-semver versions (1.16 vs 1.16.2) compare without breaking", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding(%{fixed_in: "1.16"})])
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.1"))
 
       assert [%{status: "resolved"}] = Findings.list(project)
     end
 
-    test "aplicação sem inventário nunca resolve às cegas" do
-      {project, _} = project_fixture(%{name: "sem-inventario"})
+    test "an application without inventory never resolves blindly" do
+      {project, _} = project_fixture(%{name: "no-inventory"})
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
 
       assert [%{status: "open"}] = Findings.list(project)
     end
   end
 
-  describe "comparar com o que foi enviado antes" do
-    test "a próxima chamada mostra o que foi resolvido desde o último envio", %{project: project} do
+  describe "comparing with what was sent before" do
+    test "the next call shows what was resolved since the last submission", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
 
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.2"))
@@ -156,7 +156,7 @@ defmodule App.FindingsTest do
           package: "phoenix",
           installed_version: "1.7.14",
           severity: "medium",
-          title: "Outro"
+          title: "Other"
         })
 
       {:ok, %{resolved_since_last_report: resolved, counts: counts}} =
@@ -166,7 +166,9 @@ defmodule App.FindingsTest do
       assert counts == %{"open" => 1, "resolved" => 1, "dismissed" => 0}
     end
 
-    test "o que já era resolvido antes do último envio não reaparece", %{project: project} do
+    test "what was already resolved before the last submission does not come back", %{
+      project: project
+    } do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.2"))
       Findings.reconcile(project)
@@ -186,22 +188,24 @@ defmodule App.FindingsTest do
       assert second == []
     end
 
-    test "reportar algo que o inventário já desmente volta como resolvido", %{project: project} do
+    test "reporting something the inventory already disproves comes back as resolved", %{
+      project: project
+    } do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.2"))
       Findings.reconcile(project)
 
-      # o agente, com dados velhos, reporta de novo a versão antiga
+      # the agent, with stale data, reports the old version again
       {:ok, %{results: [r]}} = Findings.submit(project, "Claude", [finding()])
       assert r.action == "reopened"
       assert r.status == "resolved"
       assert r.current_version == "1.16.2"
     end
 
-    test "descartado pelo agente não reabre", %{project: project} do
+    test "dismissed by the agent does not reopen", %{project: project} do
       {:ok, %{results: [r]}} = Findings.submit(project, "Claude", [finding()])
       f = Findings.get(project, r.id)
-      {:ok, _} = Findings.dismiss(f, "Claude", "função não alcançável")
+      {:ok, _} = Findings.dismiss(f, "Claude", "function not reachable")
 
       {:ok, %{results: [again]}} = Findings.submit(project, "GPT", [finding()])
       assert again.action == "ignored_dismissed"
@@ -209,20 +213,20 @@ defmodule App.FindingsTest do
       assert note =~ "Claude"
     end
 
-    test "cada agente tem o seu próprio 'último envio'", %{project: project} do
+    test "each agent has its own 'last submission'", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding()])
       {:ok, _} = Inventory.record_snapshot(project, payload("1.16.2"))
       Findings.reconcile(project)
 
-      # o GPT nunca reportou nada: vê tudo que já foi resolvido
+      # GPT never reported anything: it sees everything already resolved
       other = finding(%{advisory_id: "CVE-B", package: "phoenix", installed_version: "1.7.14"})
       {:ok, %{resolved_since_last_report: resolved}} = Findings.submit(project, "GPT", [other])
       assert [%{package: "plug"}] = resolved
     end
   end
 
-  describe "a mesma vulnerabilidade com ids diferentes (aliases)" do
-    test "CVE de um agente e GHSA de outro viram um único achado", %{project: project} do
+  describe "the same vulnerability under different ids (aliases)" do
+    test "one agent's CVE and another's GHSA become a single finding", %{project: project} do
       {:ok, %{results: [a]}} =
         Findings.submit(project, "Claude", [
           finding(%{advisory_id: "CVE-2026-21044", aliases: ["GHSA-aaaa-bbbb-cccc"]})
@@ -242,7 +246,7 @@ defmodule App.FindingsTest do
       assert one.reported_by == "GPT"
     end
 
-    test "o CVE vira o id principal e os ids se acumulam", %{project: project} do
+    test "the CVE becomes the main id and the ids accumulate", %{project: project} do
       {:ok, _} = Findings.submit(project, "GPT", [finding(%{advisory_id: "GHSA-aaaa-bbbb-cccc"})])
 
       {:ok, _} =
@@ -258,16 +262,18 @@ defmodule App.FindingsTest do
       assert Enum.sort(f.aliases) == ["CVE-2026-21044", "GHSA-AAAA-BBBB-CCCC", "OSV-2026-1"]
     end
 
-    test "vulnerabilidades diferentes no mesmo pacote continuam separadas", %{project: project} do
+    test "different vulnerabilities in the same package stay separate", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding(%{advisory_id: "CVE-2026-1"})])
 
       {:ok, _} =
-        Findings.submit(project, "Claude", [finding(%{advisory_id: "CVE-2026-2", title: "Outra"})])
+        Findings.submit(project, "Claude", [
+          finding(%{advisory_id: "CVE-2026-2", title: "Another"})
+        ])
 
       assert length(Findings.list(project)) == 2
     end
 
-    test "mesmo id em pacotes diferentes não se mistura", %{project: project} do
+    test "the same id in different packages is not mixed", %{project: project} do
       {:ok, _} =
         Findings.submit(project, "Claude", [
           finding(%{advisory_id: "CVE-2026-1", package: "plug"})
@@ -281,14 +287,14 @@ defmodule App.FindingsTest do
       assert length(Findings.list(project)) == 2
     end
 
-    test "o resumo para o agente traz os aliases", %{project: project} do
+    test "the summary for the agent carries the aliases", %{project: project} do
       {:ok, _} = Findings.submit(project, "Claude", [finding(%{aliases: ["GHSA-x-y-z"]})])
       assert [%{aliases: aliases}] = project |> Findings.list() |> Enum.map(&Findings.summary/1)
       assert "GHSA-X-Y-Z" in aliases
     end
   end
 
-  describe "propagação para outras aplicações" do
+  describe "propagation to other applications" do
     setup do
       {other, _} = project_fixture(%{name: "acme-billing"})
       %{other: other}
@@ -296,7 +302,7 @@ defmodule App.FindingsTest do
 
     defp open_for(project), do: Findings.list(project, "open")
 
-    test "mesma versão em outra aplicação vira achado propagado exato", %{
+    test "the same version in another application becomes an exact propagated finding", %{
       project: project,
       other: other
     } do
@@ -312,17 +318,18 @@ defmodule App.FindingsTest do
       assert propagated.installed_version == "1.16.0"
     end
 
-    test "versão abaixo da corrigida é provável; sem faixa afetada não é certeza", %{
-      project: project,
-      other: other
-    } do
+    test "a version below the fixed one is probable; without an affected range it is not certain",
+         %{
+           project: project,
+           other: other
+         } do
       {:ok, _} = Inventory.record_snapshot(other, payload("1.15.3"))
       {:ok, _} = Findings.submit(project, "claude", [finding()])
 
       assert [%{confidence: "probable", installed_version: "1.15.3"}] = open_for(other)
     end
 
-    test "affected_from exclui versões anteriores à faixa afetada", %{
+    test "affected_from excludes versions before the affected range", %{
       project: project,
       other: other
     } do
@@ -332,7 +339,7 @@ defmodule App.FindingsTest do
       assert open_for(other) == []
     end
 
-    test "versão já corrigida ou pacote ausente não recebem nada", %{
+    test "an already fixed version or a missing package get nothing", %{
       project: project,
       other: other
     } do
@@ -353,7 +360,10 @@ defmodule App.FindingsTest do
       assert open_for(third) == []
     end
 
-    test "aplicação que chega depois já entra sinalizada", %{project: project, other: other} do
+    test "an application that arrives later is flagged right away", %{
+      project: project,
+      other: other
+    } do
       {:ok, _} = Findings.submit(project, "claude", [finding()])
       assert open_for(other) == []
 
@@ -361,12 +371,12 @@ defmodule App.FindingsTest do
       assert Findings.propagate_to(other) == 1
       assert [%{origin: "propagated", confidence: "exact"}] = open_for(other)
 
-      # repetir não duplica
+      # repeating does not duplicate
       assert Findings.propagate_to(other) == 0
       assert length(open_for(other)) == 1
     end
 
-    test "outros ambientes da mesma aplicação também recebem", %{project: project} do
+    test "other environments of the same application get it too", %{project: project} do
       staging = environment_fixture(project, "staging")
       {:ok, _} = Inventory.record_snapshot(staging, payload("1.16.0"))
       {:ok, _} = Findings.submit(project, "claude", [finding()])
@@ -374,10 +384,11 @@ defmodule App.FindingsTest do
       assert [%{propagated_from: "acme-api (production)"}] = open_for(staging)
     end
 
-    test "propagado resolve sozinho quando a aplicação sobe com a versão corrigida", %{
-      project: project,
-      other: other
-    } do
+    test "a propagated finding resolves itself when the application is deployed with the fixed version",
+         %{
+           project: project,
+           other: other
+         } do
       {:ok, _} = Inventory.record_snapshot(other, payload("1.16.0"))
       {:ok, _} = Findings.submit(project, "claude", [finding()])
       assert [_] = open_for(other)
@@ -387,14 +398,15 @@ defmodule App.FindingsTest do
       assert [%{status: "resolved", origin: "propagated"}] = Findings.list(other, "resolved")
     end
 
-    test "descartar no destino não afeta a origem, e propagação não reabre descartado", %{
-      project: project,
-      other: other
-    } do
+    test "dismissing at the target does not affect the source, and propagation does not reopen dismissed ones",
+         %{
+           project: project,
+           other: other
+         } do
       {:ok, _} = Inventory.record_snapshot(other, payload("1.16.0"))
       {:ok, _} = Findings.submit(project, "claude", [finding()])
       [propagated] = open_for(other)
-      {:ok, _} = Findings.dismiss(propagated, "claude", "não usamos multipart")
+      {:ok, _} = Findings.dismiss(propagated, "claude", "we do not use multipart")
 
       {:ok, _} = Findings.submit(project, "claude", [finding()])
 
@@ -403,7 +415,7 @@ defmodule App.FindingsTest do
       assert [%{status: "open", origin: "agent"}] = open_for(project)
     end
 
-    test "o agente confirma um propagado: vira confirmado e acumula alcançabilidade", %{
+    test "the agent confirms a propagated one: it becomes confirmed and gains reachability", %{
       project: project,
       other: other
     } do
@@ -419,7 +431,7 @@ defmodule App.FindingsTest do
       assert f.reachability == "unreachable"
     end
 
-    test "achado propagado não se propaga de novo", %{project: project, other: other} do
+    test "a propagated finding does not propagate again", %{project: project, other: other} do
       {third, _} = project_fixture(%{name: "acme-web"})
       {:ok, _} = Inventory.record_snapshot(other, payload("1.16.0"))
       {:ok, _} = Findings.submit(project, "claude", [finding()])
@@ -429,7 +441,7 @@ defmodule App.FindingsTest do
       assert [%{propagated_from: "acme-api (production)"}] = open_for(third)
     end
 
-    test "o resumo mostra origem e confiança para o agente", %{project: project, other: other} do
+    test "the summary shows origin and confidence to the agent", %{project: project, other: other} do
       {:ok, _} = Inventory.record_snapshot(other, payload("1.15.3"))
       {:ok, _} = Findings.submit(project, "claude", [finding()])
 
@@ -442,7 +454,7 @@ defmodule App.FindingsTest do
     end
   end
 
-  describe "tools do MCP" do
+  describe "MCP tools" do
     setup %{project: project} do
       frame = Frame.assign(%Frame{}, %{agent_token: %{name: "Claude"}})
       %{frame: frame, project: project}
@@ -450,7 +462,7 @@ defmodule App.FindingsTest do
 
     defp decode(%{content: [%{"text" => text}]}), do: Jason.decode!(text)
 
-    test "submit_findings e list_findings fecham o ciclo", %{frame: frame, project: project} do
+    test "submit_findings and list_findings close the cycle", %{frame: frame, project: project} do
       {:reply, %{isError: false} = submitted, _} =
         Tools.SubmitFindings.execute(%{application: project.name, findings: [finding()]}, frame)
 
@@ -471,8 +483,8 @@ defmodule App.FindingsTest do
       assert %{"total" => 0} = decode(only_open)
     end
 
-    test "acesso somente leitura consulta, mas não grava nem descarta", %{project: project} do
-      read_frame = Frame.assign(%Frame{}, %{agent_token: %{name: "Leitor", scope: "read"}})
+    test "a read-only access queries, but does not record or dismiss", %{project: project} do
+      read_frame = Frame.assign(%Frame{}, %{agent_token: %{name: "Reader", scope: "read"}})
       {:ok, %{results: [r]}} = Findings.submit(project, "Claude", [finding()])
 
       {:reply, listed, _} = Tools.ListFindings.execute(%{application: project.name}, read_frame)
@@ -480,25 +492,25 @@ defmodule App.FindingsTest do
 
       {:reply, %{isError: true} = denied, _} =
         Tools.SubmitFindings.execute(
-          %{application: project.name, findings: [finding(%{package: "outro"})]},
+          %{application: project.name, findings: [finding(%{package: "other"})]},
           read_frame
         )
 
       assert [%{"text" => text}] = denied.content
-      assert text =~ "somente leitura"
+      assert text =~ "read only"
       assert length(Findings.list(project)) == 1
 
       {:reply, %{isError: true}, _} =
         Tools.DismissFinding.execute(
-          %{application: project.name, finding_id: r.id, reason: "falso positivo"},
+          %{application: project.name, finding_id: r.id, reason: "false positive"},
           read_frame
         )
 
       assert [%{status: "open"}] = Findings.list(project)
     end
 
-    test "acesso com gravação segue funcionando", %{project: project} do
-      write_frame = Frame.assign(%Frame{}, %{agent_token: %{name: "Escritor", scope: "write"}})
+    test "an access with write permission keeps working", %{project: project} do
+      write_frame = Frame.assign(%Frame{}, %{agent_token: %{name: "Writer", scope: "write"}})
 
       assert {:reply, %{isError: false}, _} =
                Tools.SubmitFindings.execute(
@@ -507,25 +519,28 @@ defmodule App.FindingsTest do
                )
     end
 
-    test "dismiss_finding exige achado da própria aplicação", %{frame: frame, project: project} do
+    test "dismiss_finding requires a finding of the application itself", %{
+      frame: frame,
+      project: project
+    } do
       {:ok, %{results: [r]}} = Findings.submit(project, "Claude", [finding()])
 
-      {other, _} = project_fixture(%{name: "outra-app"})
+      {other, _} = project_fixture(%{name: "other-app"})
 
       assert {:reply, %{isError: true}, _} =
                Tools.DismissFinding.execute(
-                 %{application: other.name, finding_id: r.id, reason: "teste de acesso"},
+                 %{application: other.name, finding_id: r.id, reason: "access test"},
                  frame
                )
 
       assert {:reply, %{isError: false}, _} =
                Tools.DismissFinding.execute(
-                 %{application: project.name, finding_id: r.id, reason: "falso positivo"},
+                 %{application: project.name, finding_id: r.id, reason: "false positive"},
                  frame
                )
     end
 
-    test "o schema de submit_findings exige os campos do achado" do
+    test "the submit_findings schema requires the finding fields" do
       schema = Tools.SubmitFindings.input_schema()
       assert "findings" in schema["required"]
       item = schema["properties"]["findings"]["items"]

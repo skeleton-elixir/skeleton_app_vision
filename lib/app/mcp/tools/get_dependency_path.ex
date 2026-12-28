@@ -1,7 +1,7 @@
 defmodule App.Mcp.Tools.GetDependencyPath do
   @moduledoc """
-  Explica POR QUE um pacote está numa aplicação: dependência direta, ou o caminho
-  de quem a trouxe. Use para dizer qual dependência direta atualizar para corrigir um pacote transitivo.
+  Explains WHY a package is in an application: a direct dependency, or the path through what
+  brought it in. Use it to say which direct dependency to upgrade to fix a transitive package.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -9,9 +9,9 @@ defmodule App.Mcp.Tools.GetDependencyPath do
   alias App.Mcp.Tool
 
   schema do
-    field :application, :string, required: true, description: "Nome da aplicação"
-    field :package, :string, required: true, description: "Nome do pacote"
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
+    field :application, :string, required: true, description: "Application name"
+    field :package, :string, required: true, description: "Package name"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
   end
 
   @impl true
@@ -22,7 +22,7 @@ defmodule App.Mcp.Tools.GetDependencyPath do
     else
       nil ->
         {:error,
-         "O pacote \"#{params.package}\" não está no inventário de #{params.application}."}
+         "The package \"#{params.package}\" is not in the inventory of #{params.application}."}
 
       {:error, _} = error ->
         error

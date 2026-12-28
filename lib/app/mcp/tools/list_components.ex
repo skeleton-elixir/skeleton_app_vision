@@ -1,7 +1,7 @@
 defmodule App.Mcp.Tools.ListComponents do
   @moduledoc """
-  Componentes (dependências e pacotes do SO) que uma aplicação estava rodando ao subir,
-  com versão e, quando transitivos, o caminho que os trouxe (`via`).
+  Components (dependencies and OS packages) an application was running when it was deployed,
+  with version and, when transitive, the path that brought them in (`via`).
   """
   use Anubis.Server.Component, type: :tool
 
@@ -9,15 +9,15 @@ defmodule App.Mcp.Tools.ListComponents do
   alias App.Mcp.Tool
 
   schema do
-    field :application, :string, required: true, description: "Nome da aplicação"
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
+    field :application, :string, required: true, description: "Application name"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
 
     field :scope, :enum,
       values: ["all", "direct", "transitive"],
-      description: "all (padrão), direct ou transitive"
+      description: "all (default), direct or transitive"
 
-    field :query, :string, description: "Filtra por parte do nome do pacote"
-    field :limit, :integer, description: "Máximo de itens (padrão 100, teto 500)"
+    field :query, :string, description: "Filters by part of the package name"
+    field :limit, :integer, description: "Maximum number of items (default 100, cap 500)"
   end
 
   @impl true

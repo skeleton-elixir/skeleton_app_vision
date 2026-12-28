@@ -4,11 +4,11 @@ defmodule AppWeb.PanelAuthTest do
   import Phoenix.LiveViewTest
 
   setup do
-    Application.put_env(:app, :panel_auth, username: "admin", password: "segredo")
+    Application.put_env(:app, :panel_auth, username: "admin", password: "secret")
     on_exit(fn -> Application.delete_env(:app, :panel_auth) end)
   end
 
-  defp sign_in(conn, password \\ "segredo"),
+  defp sign_in(conn, password \\ "secret"),
     do: post(conn, ~p"/login", %{"username" => "admin", "password" => password})
 
   test "the panel redirects to the login page instead of asking for Basic Auth", %{conn: conn} do
@@ -23,13 +23,13 @@ defmodule AppWeb.PanelAuthTest do
 
     assert html =~ ~s(autocomplete="username")
     assert html =~ ~s(autocomplete="current-password")
-    assert html =~ "Entrar"
+    assert html =~ "Sign in"
   end
 
   test "a wrong password does not sign in", %{conn: conn} do
-    conn = sign_in(conn, "errada")
+    conn = sign_in(conn, "wrong")
 
-    assert html_response(conn, 401) =~ "Usuário ou senha incorretos."
+    assert html_response(conn, 401) =~ "Wrong user or password."
     assert conn |> get(~p"/") |> redirected_to() == "/login"
   end
 
@@ -50,7 +50,7 @@ defmodule AppWeb.PanelAuthTest do
 
   test "changing the password signs people out", %{conn: conn} do
     conn = sign_in(conn)
-    Application.put_env(:app, :panel_auth, username: "admin", password: "outra")
+    Application.put_env(:app, :panel_auth, username: "admin", password: "other")
 
     assert conn |> get(~p"/") |> redirected_to() == "/login"
   end

@@ -1,16 +1,16 @@
 defmodule App.Mcp.Tools.ListFindings do
   @moduledoc """
-  Os achados já reportados (por você ou por outros agentes) numa aplicação, com o status ATUAL:
-  `open`, `resolved` (a aplicação subiu com a correção) ou `dismissed`. Chame antes de reanalisar,
-  para comparar com o que já se sabe e não repetir o que já foi resolvido. `current_version` é a versão
-  que o inventário mostra agora; `reported_version`, a que foi analisada.
+  The findings already reported (by you or other agents) on an application, with their CURRENT status:
+  `open`, `resolved` (the application was deployed with the fix) or `dismissed`. Call it before analysing
+  again, to compare with what is already known and not repeat what was resolved. `current_version` is the
+  version the inventory shows now; `reported_version`, the one that was analysed.
 
-  Os abertos trazem `how_to_fix`: comandos para uma pessoa rodar. `origin: "osv"` é aviso oficial do osv.dev
-  cruzado automaticamente, sem análise de alcançabilidade.
+  Open ones carry `how_to_fix`: commands for a person to run. `origin: "osv"` is an official osv.dev advisory
+  matched automatically, with no reachability analysis.
 
-  Achados com `origin: "propagated"` não foram analisados nesta aplicação: o skeleton-app-vision os copiou de
-  `propagated_from` porque o pacote aparece aqui (`confidence: "exact"` na mesma versão, `"probable"`
-  abaixo da `fixed_in`). Confirme no código desta aplicação e reenvie com `submit_findings`.
+  Findings with `origin: "propagated"` were not analysed in this application: skeleton-app-vision copied them
+  from `propagated_from` because the package appears here (`confidence: "exact"` for the same version,
+  `"probable"` below `fixed_in`). Confirm it in this application's code and resend with `submit_findings`.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -18,12 +18,12 @@ defmodule App.Mcp.Tools.ListFindings do
   alias App.Mcp.Tool
 
   schema do
-    field :application, :string, required: true, description: "Nome da aplicação"
-    field :environment, :string, description: "Ambiente, se o nome existir em mais de um"
+    field :application, :string, required: true, description: "Application name"
+    field :environment, :string, description: "Environment, if the name exists in more than one"
 
     field :status, :enum,
       values: ["open", "resolved", "dismissed"],
-      description: "Omita para todos"
+      description: "Omit for all"
   end
 
   @impl true

@@ -1,7 +1,7 @@
 defmodule App.Advisories.CVSS do
   @moduledoc """
-  Severidade de um aviso do OSV. Ordem de preferência: a classificação da própria base (GitHub ou Ubuntu),
-  a nota calculada do vetor CVSS 3 e, para vetores CVSS 4, uma estimativa pelos impactos.
+  Severity of an OSV advisory. Order of preference: the database's own rating (GitHub or Ubuntu),
+  the score computed from the CVSS 3 vector and, for CVSS 4 vectors, an estimate from the impacts.
   """
 
   @labels %{
@@ -14,7 +14,7 @@ defmodule App.Advisories.CVSS do
     "unimportant" => "info"
   }
 
-  @doc "`critical`, `high`, `medium`, `low` ou `info`. Sem informação nenhuma: `medium`."
+  @doc "`critical`, `high`, `medium`, `low` or `info`. With no information at all: `medium`."
   def severity(vuln) do
     scores = vuln["severity"] || []
 
@@ -39,7 +39,7 @@ defmodule App.Advisories.CVSS do
         do: {k, v}
       )
 
-  # Fórmula da especificação CVSS 3.1 (nota base).
+  # Formula from the CVSS 3.1 specification (base score).
   defp from_v3(nil), do: nil
 
   defp from_v3(vector) do
@@ -80,7 +80,7 @@ defmodule App.Advisories.CVSS do
   defp rating(score) when score >= 4.0, do: "medium"
   defp rating(_), do: "low"
 
-  # A nota CVSS 4 depende de uma tabela extensa; aqui é só uma aproximação conservadora pelos impactos.
+  # The CVSS 4 score depends on a large table; this is only a conservative approximation from the impacts.
   defp from_v4(nil), do: nil
 
   defp from_v4(vector) do

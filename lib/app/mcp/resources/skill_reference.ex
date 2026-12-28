@@ -1,5 +1,5 @@
 defmodule App.Mcp.Resources.SkillReference do
-  @moduledoc "Arquivo de apoio de uma skill (`skill://<skill>/references/<arquivo>`), lido por `resources/read`."
+  @moduledoc "Supporting file of a skill (`skill://<skill>/references/<file>`), read by `resources/read`."
   use Anubis.Server.Component,
     type: :resource,
     uri_template: "skill://{skill}/references/{file}",

@@ -1,5 +1,5 @@
 defmodule App.AdvisoryWatcher do
-  @moduledoc "Refaz o cruzamento com o OSV de tempos em tempos (padrão: 12 h), para pegar avisos novos."
+  @moduledoc "Redoes the OSV match from time to time (default: every 12 h), to catch new advisories."
   use GenServer
 
   require Logger

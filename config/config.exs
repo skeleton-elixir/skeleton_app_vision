@@ -7,8 +7,8 @@
 # General application configuration
 import Config
 
-# UI strings are written in English; the panel is shown in Brazilian Portuguese.
-config :app, AppWeb.Gettext, default_locale: "pt_BR"
+# UI strings are written in English. `APP_LOCALE` (see config/runtime.exs) selects another language.
+config :gettext, :default_locale, "en"
 
 config :app,
   ecto_repos: [App.Repo],

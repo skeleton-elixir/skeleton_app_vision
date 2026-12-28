@@ -1,12 +1,13 @@
 defmodule App.Findings do
   @moduledoc """
-  Achados que agentes externos geram sobre as aplicações, e o ciclo de vida deles.
+  Findings that external agents raise about the applications, and their life cycle.
 
-  O agente não fica neste projeto: ele envia achados pelo MCP e, na vez seguinte, recebe de
-  volta o que mandou antes com o status atual. Quem decide que algo foi **resolvido** é o
-  inventário: quando uma aplicação sobe com outras versões, `reconcile/1` confere cada achado
-  aberto contra o snapshot atual.
+  The agent does not live in this project: it sends findings over MCP and, the next time, gets back
+  what it sent before with the current status. What decides that something was **resolved** is the
+  inventory: when an application reports other versions, `reconcile/1` checks every open finding
+  against the current snapshot.
   """
+  use Gettext, backend: AppWeb.Gettext
   import Ecto.Query
 
   alias App.Findings.Finding
@@ -17,20 +18,20 @@ defmodule App.Findings do
   @max_per_submit 100
   @severity_rank %{"critical" => 0, "high" => 1, "medium" => 2, "low" => 3, "info" => 4}
 
-  # ── envio ───────────────────────────────────────────────────────────────
+  # ── submission ──────────────────────────────────────────────────────────
 
   @doc """
-  Registra os achados de um agente. Devolve `{:ok, resumo}` com o resultado de cada achado
-  (`created`, `updated`, `reopened`, `ignored_dismissed`) e `resolved_since_last_report`: o que
-  foi resolvido desde a última vez que ESTE agente reportou nesta aplicação.
+  Records an agent's findings. Returns `{:ok, summary}` with the result of each finding
+  (`created`, `updated`, `reopened`, `ignored_dismissed`) and `resolved_since_last_report`: what
+  was resolved since the last time THIS agent reported on this application.
   """
   def submit(%Project{} = project, agent_name, items) when is_list(items) do
     cond do
       items == [] ->
-        {:error, "Envie ao menos um achado."}
+        {:error, "Send at least one finding."}
 
       length(items) > @max_per_submit ->
-        {:error, "No máximo #{@max_per_submit} achados por envio."}
+        {:error, "At most #{@max_per_submit} findings per submission."}
 
       true ->
         do_submit(project, agent_name, items)
@@ -46,15 +47,15 @@ defmodule App.Findings do
     {:ok, results} =
       Repo.transaction(fn -> Enum.map(items, &upsert(project, agent_name, &1, now)) end)
 
-    # Reconcilia de novo: se o agente reportou algo que o inventário já desmente, ele fica sabendo.
+    # Reconcile again: if the agent reported something the inventory already disproves, it finds out.
     reconcile(project)
 
-    # O mesmo pacote vulnerável em outras aplicações também é sinalizado.
+    # The same vulnerable package in other applications is flagged too.
     propagate_from(project)
 
     loaded = Enum.map(results, fn %{id: id} = r -> {r, Repo.get!(Finding, id)} end)
 
-    # Aviso ativo: só o que nasceu agora e continua aberto depois da conferência com o inventário.
+    # Active alert: only what was just created and is still open after checking the inventory.
     loaded
     |> Enum.filter(fn {r, finding} -> r.action == "created" and finding.status == "open" end)
     |> Enum.map(&elem(&1, 1))
@@ -103,7 +104,7 @@ defmodule App.Findings do
       %Finding{status: status} = existing ->
         reopened? = status == "resolved"
 
-        # Campos que o agente não mandou não apagam o que já existe.
+        # Fields the agent did not send do not erase what is already there.
         given = Map.reject(attrs, fn {_, v} -> is_nil(v) end)
 
         changes =
@@ -127,7 +128,7 @@ defmodule App.Findings do
     end
   end
 
-  # Mesma vulnerabilidade reportada com outro identificador (CVE x GHSA) é o mesmo achado.
+  # The same vulnerability reported under another identifier (CVE vs GHSA) is the same finding.
   defp find_existing(project, key, attrs) do
     Repo.get_by(Finding, project_id: project.id, key: key) || find_by_alias(project, attrs)
   end
@@ -146,7 +147,7 @@ defmodule App.Findings do
 
   defp ids_of(f), do: Enum.uniq(List.wrap(f.advisory_id) ++ (f.aliases || []))
 
-  # Soma os identificadores e mantém o CVE como principal.
+  # Merges the identifiers and keeps the CVE as the primary one.
   defp merge_ids(existing, attrs) do
     ids = Enum.uniq(ids_of(existing) ++ attrs.aliases)
 
@@ -160,7 +161,7 @@ defmodule App.Findings do
     ids = advisory_ids(item)
 
     %{
-      # prefere o CVE como id principal; os demais viram aliases
+      # prefers the CVE as the main id; the others become aliases
       advisory_id: Enum.find(ids, &String.starts_with?(&1, "CVE-")) || List.first(ids),
       aliases: ids,
       package: item.package |> to_string() |> String.trim(),
@@ -177,7 +178,7 @@ defmodule App.Findings do
     }
   end
 
-  # Todos os identificadores da mesma vulnerabilidade (CVE, GHSA, OSV...), normalizados.
+  # Every identifier of the same vulnerability (CVE, GHSA, OSV...), normalized.
   defp advisory_ids(item) do
     ([item[:advisory_id]] ++ List.wrap(item[:aliases]))
     |> Enum.map(&blank_to_nil/1)
@@ -197,13 +198,13 @@ defmodule App.Findings do
 
   defp key(attrs), do: "#{attrs.advisory_id || "-"}|#{attrs.ecosystem || "-"}|#{attrs.package}"
 
-  # ── avisos oficiais (OSV) ──────────────────────────────────────────────
+  # ── official advisories (OSV) ──────────────────────────────────────────
 
   @doc """
-  Sincroniza os achados de origem `osv` de uma aplicação com o resultado atual do cruzamento.
+  Syncs an application's `osv` findings with the current result of the advisory match.
 
-  Cria os que faltam e reabre os resolvidos que voltaram. Não toca no que um agente escreveu nem no que
-  foi descartado. Achados `osv` que sumiram do resultado são resolvidos.
+  Creates the missing ones and reopens resolved ones that came back. Leaves alone what an agent wrote and
+  what was dismissed. `osv` findings no longer in the result are resolved.
   """
   def record_advisories(%Project{} = project, items) do
     now = now()
@@ -226,7 +227,7 @@ defmodule App.Findings do
         project,
         "auto_version_changed",
         nil,
-        "A versão instalada não está mais no aviso."
+        gettext("The installed version is no longer covered by the advisory.")
       )
     )
 
@@ -274,7 +275,7 @@ defmodule App.Findings do
         {existing |> Ecto.Changeset.change(changes) |> Repo.update!(), true}
 
       %Finding{origin: "osv"} = existing ->
-        # Só os fatos do aviso: o que um agente complementou (análise, recomendação) fica.
+        # Only the advisory's facts: what an agent added (analysis, recommendation) stays.
         changes = Map.merge(Map.take(attrs, [:installed_version, :fixed_in, :aliases]), seen)
         {existing |> Ecto.Changeset.change(changes) |> Repo.update!(), false}
 
@@ -283,9 +284,9 @@ defmodule App.Findings do
     end
   end
 
-  # ── como resolver (escrito por um agente) ──────────────────────────────
+  # ── how to fix (written by an agent) ───────────────────────────────────
 
-  @doc "Grava a solução no achado e nos iguais (mesma vulnerabilidade e pacote) das outras aplicações."
+  @doc "Saves the solution on the finding and on the matching ones (same vulnerability and package) in other applications."
   def save_solution(%Finding{} = finding, agent_name, solution) do
     set = [
       solution: solution,
@@ -297,7 +298,7 @@ defmodule App.Findings do
     {:ok, get!(finding.id), total}
   end
 
-  # Quem aparece depois já nasce com a solução conhecida.
+  # Whoever shows up later is born with the known solution.
   defp known_solution(key) do
     Finding
     |> where([f], f.key == ^key and not is_nil(f.solution))
@@ -307,18 +308,18 @@ defmodule App.Findings do
     |> Repo.one() || %{}
   end
 
-  # ── propagação entre aplicações ────────────────────────────────────────
+  # ── propagation across applications ────────────────────────────────────
 
   @doc """
-  Sinaliza, em todas as outras aplicações (e ambientes) que usam o mesmo pacote, o que um agente já
-  confirmou numa delas. A busca parte dos achados `open` gravados por agentes (`origin: "agent"`):
+  Flags, in every other application (and environment) using the same package, what an agent has already
+  confirmed in one of them. The search starts from the `open` findings written by agents (`origin: "agent"`):
 
-  - **mesma versão** reportada → achado propagado com confiança `exact`;
-  - **versão abaixo da corrigida** (e, se o agente informou `affected_from`, a partir dela) → `probable`.
+  - **same version** reported → propagated finding with `exact` confidence;
+  - **version below the fixed one** (and, if the agent gave `affected_from`, at or above it) → `probable`.
 
-  Quem chega depois também entra: `propagate_to/1` roda a cada inventário novo. Nunca mexe em achado já
-  existente na aplicação destino (aberto, resolvido ou descartado). A alcançabilidade não se propaga:
-  o achado nasce sem análise para o agente confirmar app a app.
+  Latecomers are included too: `propagate_to/1` runs on every new inventory. It never touches a finding
+  already present in the target application (open, resolved or dismissed). Reachability is not propagated:
+  the finding is created without analysis so the agent confirms it app by app.
   """
   def propagate_from(%Project{} = source_project) do
     sources =
@@ -340,7 +341,7 @@ defmodule App.Findings do
     end
   end
 
-  @doc "Confere um inventário novo contra os achados abertos dos agentes nas outras aplicações."
+  @doc "Checks a new inventory against the agents' open findings in the other applications."
   def propagate_to(%Project{} = target) do
     target = Repo.get!(Project, target.id)
 
@@ -405,7 +406,7 @@ defmodule App.Findings do
     length(created)
   end
 
-  # Um aviso por aplicação a cada envio: no máximo 5 linhas, e só o que é crítico ou alto.
+  # One alert per application per submission: at most 5 lines, and only critical or high.
   defp notify_new(project, findings) do
     important = Enum.filter(findings, &(&1.severity in ~w(critical high)))
 
@@ -416,19 +417,39 @@ defmodule App.Findings do
 
       lines =
         Enum.map(shown, fn f ->
-          fix = if f.fixed_in, do: ", corrigido na #{f.fixed_in}", else: ""
+          fix =
+            if f.fixed_in, do: gettext(", fixed in %{version}", version: f.fixed_in), else: ""
 
           from =
-            if f.origin == "propagated",
-              do:
-                " [propagado de #{f.propagated_from}, #{if f.confidence == "exact", do: "mesma versão", else: "provável"}]",
-              else: ""
+            if f.origin == "propagated" do
+              confidence =
+                if f.confidence == "exact",
+                  do: gettext("same version"),
+                  else: gettext("probable")
 
-          "• #{String.upcase(f.severity)}: #{f.package} #{f.installed_version}#{fix}. #{f.advisory_id || "sem CVE"} — #{f.title}#{from}"
+              " " <>
+                gettext("[propagated from %{source}, %{confidence}]",
+                  source: f.propagated_from,
+                  confidence: confidence
+                )
+            else
+              ""
+            end
+
+          advisory = f.advisory_id || gettext("no CVE")
+
+          "• #{String.upcase(f.severity)}: #{f.package} #{f.installed_version}#{fix}. #{advisory} — #{f.title}#{from}"
         end)
 
-      extra = if more > 0, do: ["… e mais #{more}"], else: []
-      header = "🔴 #{length(important)} achado(s) novo(s) em #{label}"
+      extra = if more > 0, do: [gettext("… and %{count} more", count: more)], else: []
+
+      count = length(important)
+
+      header =
+        "🔴 " <>
+          ngettext("%{count} new finding in %{label}", "%{count} new findings in %{label}", count,
+            label: label
+          )
 
       App.Notifier.notify(
         Enum.join([header | lines] ++ extra ++ ["#{AppWeb.Endpoint.url()}/findings"], "\n")
@@ -438,7 +459,7 @@ defmodule App.Findings do
     :ok
   end
 
-  # {confiança, versão encontrada}; `{nil, nil}` quando a aplicação não é afetada.
+  # {confidence, version found}; `{nil, nil}` when the application is not affected.
   defp affected_version(finding, components) do
     candidates =
       Enum.filter(components, fn c ->
@@ -460,7 +481,7 @@ defmodule App.Findings do
     end
   end
 
-  # Só afirma "abaixo" quando as duas versões são comparáveis.
+  # Only claims "below" when the two versions can be compared.
   defp below?(_version, nil), do: false
 
   defp below?(version, limit) do
@@ -480,15 +501,15 @@ defmodule App.Findings do
       })
   end
 
-  # ── reconciliação com o inventário ─────────────────────────────────────
+  # ── reconciliation with the inventory ──────────────────────────────────
 
   @doc """
-  Confere os achados abertos contra o snapshot atual da aplicação:
+  Checks the open findings against the application's current snapshot:
 
-  - pacote sumiu → resolvido (`auto_package_removed`);
-  - a versão reportada não está mais lá e a nova já é >= `fixed_in` (ou não há `fixed_in`) → resolvido
-    (`auto_version_changed`);
-  - mudou de versão mas ainda abaixo de `fixed_in` → continua aberto, com `current_version` atualizada.
+  - package gone → resolved (`auto_package_removed`);
+  - the reported version is no longer there and the new one is already >= `fixed_in` (or there is no
+    `fixed_in`) → resolved (`auto_version_changed`);
+  - version changed but still below `fixed_in` → stays open, with `current_version` updated.
   """
   def reconcile(%Project{} = project) do
     project = Repo.get!(Project, project.id)
@@ -500,7 +521,7 @@ defmodule App.Findings do
         []
       end
 
-    # Sem inventário não dá para afirmar nada: nunca resolve às cegas.
+    # Without an inventory nothing can be claimed: never resolve blindly.
     if project.current_snapshot_id do
       Finding
       |> where(project_id: ^project.id, status: "open")
@@ -526,7 +547,7 @@ defmodule App.Findings do
           project,
           "auto_package_removed",
           nil,
-          "O pacote não está mais no inventário."
+          gettext("The package is no longer in the inventory.")
         )
 
       Enum.any?(candidates, &(&1.version == finding.installed_version)) ->
@@ -543,7 +564,10 @@ defmodule App.Findings do
             project,
             "auto_version_changed",
             new_version,
-            "A versão passou de #{finding.installed_version} para #{new_version}."
+            gettext("The version went from %{from} to %{to}.",
+              from: finding.installed_version,
+              to: new_version
+            )
           )
         end
     end
@@ -567,7 +591,7 @@ defmodule App.Findings do
     |> Repo.update!()
   end
 
-  # Ainda vulnerável só quando sabemos comparar e a versão nova é menor que a corrigida.
+  # Still vulnerable only when we can compare and the new version is lower than the fixed one.
   defp still_vulnerable?(_new, nil), do: false
 
   defp still_vulnerable?(new, fixed_in) do
@@ -585,7 +609,7 @@ defmodule App.Findings do
     end
   end
 
-  # "1.16", "v2.3.1", "1.7.2-rc.1" → Version tolerante (completa com .0).
+  # "1.16", "v2.3.1", "1.7.2-rc.1" → lenient Version (padded with .0).
   defp parse_version(text) when is_binary(text) do
     case Regex.run(~r/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/, String.trim(text)) do
       [_, major | rest] ->
@@ -603,9 +627,9 @@ defmodule App.Findings do
 
   defp parse_version(_), do: :error
 
-  # ── consultas ──────────────────────────────────────────────────────────
+  # ── queries ────────────────────────────────────────────────────────────
 
-  @doc "Achados de uma aplicação (reconciliados). `status`: `nil` (todos), `\"open\"`, `\"resolved\"` ou `\"dismissed\"`."
+  @doc "Findings of an application (reconciled). `status`: `nil` (all), `\"open\"`, `\"resolved\"` or `\"dismissed\"`."
   def list(%Project{} = project, status \\ nil) do
     reconcile(project)
 
@@ -619,7 +643,7 @@ defmodule App.Findings do
     |> with_fix(%{project.id => Repo.get!(Project, project.id)})
   end
 
-  # "Como resolver", calculado na leitura a partir do inventário atual de cada aplicação.
+  # "How to fix", computed on read from each application's current inventory.
   defp with_fix(findings, projects) do
     ids =
       for f <- findings,
@@ -647,9 +671,9 @@ defmodule App.Findings do
   def get(%Project{} = project, id), do: Repo.get_by(Finding, project_id: project.id, id: id)
 
   @doc """
-  Achados de todas as aplicações, para a tela de achados. Opções: `:status` (padrão `"open"`) e
-  `:project_id`. Cada achado traz `project_label` ("aplicação (ambiente)"). Reconcilia antes, para o
-  status refletir o inventário de agora.
+  Findings of all applications, for the findings screen. Options: `:status` (default `"open"`) and
+  `:project_id`. Each finding carries `project_label` ("application (environment)"). Reconciles first, so
+  the status reflects the current inventory.
   """
   def list_all(opts \\ []) do
     status = Keyword.get(opts, :status, "open")
@@ -683,10 +707,10 @@ defmodule App.Findings do
     Enum.sort_by(findings, &(&1.resolved_at || &1.updated_at), {:desc, DateTime})
   end
 
-  defp project_label(nil), do: "aplicação removida"
+  defp project_label(nil), do: gettext("removed application")
   defp project_label(project), do: "#{project.name} (#{project.environment})"
 
-  @doc "Quantidade de achados por status, no total ou de uma aplicação."
+  @doc "Number of findings per status, overall or for one application."
   def counts_all(project_id \\ nil) do
     Finding
     |> then(fn q -> if project_id, do: where(q, project_id: ^project_id), else: q end)
@@ -698,8 +722,8 @@ defmodule App.Findings do
   end
 
   @doc """
-  Reabre um achado descartado (decisão de uma pessoa). Só vale para descartados: o que foi resolvido pelo
-  inventário volta a abrir sozinho se a versão vulnerável voltar.
+  Reopens a dismissed finding (a person's decision). Only for dismissed ones: what the inventory resolved
+  reopens by itself if the vulnerable version comes back.
   """
   def reopen(%Finding{status: "dismissed"} = finding) do
     finding
@@ -717,7 +741,7 @@ defmodule App.Findings do
 
   def get!(id), do: Repo.get!(Finding, id)
 
-  @doc "Descarta um achado (falso positivo, risco aceito...). O motivo é obrigatório."
+  @doc "Dismisses a finding (false positive, accepted risk...). The reason is required."
   def dismiss(%Finding{} = finding, agent_name, reason) do
     finding
     |> Ecto.Changeset.change(
@@ -755,7 +779,7 @@ defmodule App.Findings do
     |> then(&Map.merge(%{"open" => 0, "resolved" => 0, "dismissed" => 0}, &1))
   end
 
-  @doc "Forma enxuta de um achado, para o agente comparar com o que enviou antes."
+  @doc "Compact form of a finding, for the agent to compare with what it sent before."
   def summary(%Finding{} = f) do
     %{
       id: f.id,
@@ -792,6 +816,6 @@ defmodule App.Findings do
   defp status_rank("resolved"), do: 1
   defp status_rank(_), do: 2
 
-  # microssegundos: reportar e resolver no mesmo segundo precisa ter ordem definida
+  # microseconds: reporting and resolving within the same second needs a defined order
   defp now, do: DateTime.utc_now()
 end

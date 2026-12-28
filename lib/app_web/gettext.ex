@@ -22,4 +22,7 @@ defmodule AppWeb.Gettext do
   See the [Gettext Docs](https://gettext.hexdocs.pm) for detailed usage.
   """
   use Gettext.Backend, otp_app: :app
+
+  @doc "Locale of the current process as an HTML `lang` value (`en`, `pt-BR`)."
+  def html_lang, do: __MODULE__ |> Gettext.get_locale() |> String.replace("_", "-")
 end

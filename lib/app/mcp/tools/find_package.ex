@@ -1,7 +1,7 @@
 defmodule App.Mcp.Tools.FindPackage do
   @moduledoc """
-  Em quais aplicações um pacote está e em qual versão. Responde "quem usa o axios 1.7.2?" e dimensiona o
-  impacto de uma vulnerabilidade na frota inteira.
+  Which applications have a package and at which version. Answers "who uses axios 1.7.2?" and sizes the
+  impact of a vulnerability across the whole fleet.
   """
   use Anubis.Server.Component, type: :tool
 
@@ -9,8 +9,8 @@ defmodule App.Mcp.Tools.FindPackage do
   alias App.Mcp.Tool
 
   schema do
-    field :package, :string, required: true, description: "Nome exato do pacote"
-    field :version, :string, description: "Versão exata, para filtrar"
+    field :package, :string, required: true, description: "Exact package name"
+    field :version, :string, description: "Exact version, to filter by"
   end
 
   @impl true

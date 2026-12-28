@@ -1,16 +1,16 @@
 defmodule App.Advisories.OSV do
   @moduledoc """
-  Cliente do [OSV.dev](https://osv.dev), a base pública que agrega os avisos oficiais da Erlang Ecosystem
-  Foundation (Hex), GitHub (npm), Debian, Ubuntu e Alpine. Não precisa de chave.
+  Client for [OSV.dev](https://osv.dev), the public database that aggregates the official advisories of the
+  Erlang Ecosystem Foundation (Hex), GitHub (npm), Debian, Ubuntu and Alpine. No key required.
 
-  Só saem daqui ecossistema, nome e versão de cada pacote: nunca o nome da aplicação.
+  Only the ecosystem, name and version of each package leave from here: never the application name.
   """
 
   @url "https://api.osv.dev/v1"
   @batch 500
   @max_pages 10
 
-  @doc "Para cada consulta (na ordem), diz se há algum aviso. Uma requisição para até #{@batch} pacotes."
+  @doc "For each query (in order), says whether there is any advisory. One request for up to #{@batch} packages."
   def vulnerable(queries) do
     queries
     |> Enum.chunk_every(@batch)
@@ -28,7 +28,7 @@ defmodule App.Advisories.OSV do
     end)
   end
 
-  @doc "Avisos completos de um pacote numa versão."
+  @doc "Full advisories of a package at a version."
   def query(query), do: page(query, nil, [], 1)
 
   defp page(query, token, acc, n) do

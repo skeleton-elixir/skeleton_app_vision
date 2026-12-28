@@ -1,15 +1,16 @@
 defmodule App.OAuth do
   @moduledoc """
-  Servidor de autorização OAuth 2.1 do MCP: é o que faz o cliente (Claude, Cursor...) abrir o navegador,
-  pedir autorização e receber um token, sem ninguém copiar e colar nada.
+  OAuth 2.1 authorization server for MCP: it is what makes the client (Claude, Cursor...) open the browser,
+  ask for authorization and receive a token, with nobody copying and pasting anything.
 
-  1. O cliente chama `/mcp` sem token e recebe `401` apontando para os metadados.
-  2. Registra-se em `/oauth/register` e abre `/oauth/authorize` no navegador (PKCE S256 obrigatório).
-  3. Quem tem a senha do painel autoriza (somente leitura, a menos que marque gravação).
-  4. O cliente troca o código em `/oauth/token`. O token vale 1 h e é renovado pelo refresh token.
+  1. The client calls `/mcp` without a token and gets a `401` pointing to the metadata.
+  2. It registers at `/oauth/register` and opens `/oauth/authorize` in the browser (PKCE S256 required).
+  3. Whoever has the panel password authorizes (read only, unless write is checked).
+  4. The client exchanges the code at `/oauth/token`. The token lasts 1 h and is renewed with the refresh token.
 
-  O acesso autorizado é um `App.Agents.AgentToken`: aparece em **Tokens** e é revogado lá.
+  The authorized access is an `App.Agents.AgentToken`: it shows up under **Tokens** and is revoked there.
   """
+  use Gettext, backend: AppWeb.Gettext
   import Ecto.Query
 
   alias App.Agents.AgentToken
@@ -26,7 +27,7 @@ defmodule App.OAuth do
   def resource, do: issuer() <> "/mcp"
   def resource_metadata_url, do: issuer() <> "/.well-known/oauth-protected-resource/mcp"
 
-  # ── registro ────────────────────────────────────────────────────────────
+  # ── registration ────────────────────────────────────────────────────────
 
   def register(params) do
     prune_clients()
@@ -50,7 +51,7 @@ defmodule App.OAuth do
     end
   end
 
-  # Registro é aberto: o que passou um dia sem virar acesso é descartado.
+  # Registration is open: whatever spent a day without becoming an access is discarded.
   defp prune_clients do
     limit = DateTime.add(now(), -86_400)
     used = from t in AgentToken, where: not is_nil(t.client_id), select: t.client_id
@@ -60,7 +61,7 @@ defmodule App.OAuth do
     )
   end
 
-  # HTTPS ou a própria máquina: o código nunca viaja em texto claro pela rede.
+  # HTTPS or the machine itself: the code never travels in clear text over the network.
   defp redirect_ok?(uri) when is_binary(uri) and byte_size(uri) <= 500 do
     case URI.parse(uri) do
       %URI{fragment: f} when not is_nil(f) -> false
@@ -72,11 +73,11 @@ defmodule App.OAuth do
 
   defp redirect_ok?(_), do: false
 
-  # ── autorização ─────────────────────────────────────────────────────────
+  # ── authorization ───────────────────────────────────────────────────────
 
   @doc """
-  Valida o pedido de `/oauth/authorize`. `{:error, :page, msg}` quando não se pode confiar no endereço de
-  volta (mostra na tela); `{:error, :redirect, código}` quando dá para devolver o erro ao cliente.
+  Validates the `/oauth/authorize` request. `{:error, :page, msg}` when the return address cannot be
+  trusted (shown on screen); `{:error, :redirect, code}` when the error can be sent back to the client.
   """
   def validate_request(params) do
     client = is_binary(params["client_id"]) && Repo.get(Client, params["client_id"])
@@ -84,10 +85,10 @@ defmodule App.OAuth do
     cond do
       !client ->
         {:error, :page,
-         "Cliente desconhecido. Remova a conexão no seu programa e conecte de novo."}
+         gettext("Unknown client. Remove the connection in your program and connect again.")}
 
       not registered?(client, params["redirect_uri"]) ->
-        {:error, :page, "O endereço de volta não é o que este cliente registrou."}
+        {:error, :page, gettext("The return address is not the one this client registered.")}
 
       params["response_type"] != "code" ->
         {:error, :redirect, "unsupported_response_type"}
@@ -103,7 +104,7 @@ defmodule App.OAuth do
     end
   end
 
-  # Em loopback a porta muda a cada execução (RFC 8252).
+  # On loopback the port changes on every run (RFC 8252).
   defp registered?(client, uri) when is_binary(uri) do
     Enum.any?(client.redirect_uris, fn registered ->
       registered == uri or same_loopback?(URI.parse(registered), URI.parse(uri))
@@ -118,7 +119,7 @@ defmodule App.OAuth do
 
   defp same_loopback?(_, _), do: false
 
-  @doc "Gera o código depois que a pessoa autorizou."
+  @doc "Generates the code after the person has authorized."
   def create_code(client, params, scope) when scope in ~w(read write) do
     code = random("avz_")
     Repo.delete_all(from c in Code, where: c.expires_at < ^now())
@@ -141,7 +142,7 @@ defmodule App.OAuth do
       when is_binary(code) do
     query = from c in Code, where: c.code_hash == ^hash(code), select: c
 
-    # Apagar é o que garante o uso único.
+    # Deleting is what guarantees single use.
     with {1, [grant]} <- Repo.delete_all(query),
          true <- DateTime.compare(grant.expires_at, now()) == :gt,
          true <- grant.client_id == params["client_id"],
@@ -176,7 +177,7 @@ defmodule App.OAuth do
            else: {:error, "invalid_grant"}
 
       _ ->
-        # Refresh já usado aparecendo de novo indica vazamento: derruba o acesso.
+        # An already used refresh token showing up again indicates a leak: kill the access.
         Repo.update_all(
           from(t in AgentToken, where: t.previous_refresh_hash == ^old and is_nil(t.revoked_at)),
           set: [revoked_at: now()]

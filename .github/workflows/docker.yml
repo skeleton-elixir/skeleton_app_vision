@@ -1,6 +1,6 @@
 name: Imagem Docker
 
-# Publica a imagem no GitHub Container Registry a cada tag v* (ou manualmente).
+# Publishes the image to GitHub Container Registry on every v* tag (or manually).
 on:
   push:
     tags: ["v*"]

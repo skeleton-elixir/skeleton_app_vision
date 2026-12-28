@@ -1,11 +1,12 @@
 defmodule App.Inventory.Overview do
   @moduledoc """
-  Os dados reais que alimentam o painel inicial: uma linha por aplicação e ambiente que já reportou,
-  com sistema, runtime, dependências e os achados abertos (de agentes ou propagados).
+  The real data behind the home panel: one line per application and environment that has reported,
+  with system, runtime, dependencies and the open findings (from agents or propagated).
 
-  Tudo vem do banco. O mapa mostra só uma amostra das dependências (as com achado e as diretas); o
-  inventário completo continua disponível para os agentes pelo MCP.
+  Everything comes from the database. The map shows only a sample of the dependencies (those with a finding
+  and the direct ones); the full inventory stays available to agents over MCP.
   """
+  use Gettext, backend: AppWeb.Gettext
   import Ecto.Query
 
   alias App.Findings.Finding
@@ -17,7 +18,7 @@ defmodule App.Inventory.Overview do
   @list_deps 40
   @severities ~w(critical high medium low info)
 
-  @doc "Aplicações (por ambiente) com inventário, na ordem do mapa: maior risco primeiro."
+  @doc "Applications (per environment) with an inventory, in map order: highest risk first."
   def apps do
     projects =
       Project
@@ -58,7 +59,7 @@ defmodule App.Inventory.Overview do
     |> Enum.map(fn {app, i} -> %{app | color: i} end)
   end
 
-  @doc "Agentes de IA cadastrados (Tokens → Acesso de IA), com o último uso."
+  @doc "Registered AI agents (Tokens → AI access), with last use."
   def agents do
     App.Agents.list_tokens()
     |> Enum.reject(& &1.revoked_at)
@@ -75,7 +76,7 @@ defmodule App.Inventory.Overview do
   def mcp_endpoint, do: AppWeb.Endpoint.url() <> "/mcp"
   def mcp_version, do: "2.0"
 
-  # ── montagem ─────────────────────────────────────────────────────────────
+  # ── assembly ─────────────────────────────────────────────────────────────
 
   defp build(project, components, findings, per_source, popularity) do
     snapshot = project.current_snapshot
@@ -101,7 +102,7 @@ defmodule App.Inventory.Overview do
       commit_href: commit_href(project.source, snapshot.git_sha),
       runtime: Enum.map(snapshot.runtime || [], &{&1["name"], &1["version"]}),
       os: %{
-        name: get_in(snapshot.os, ["name"]) || "Sistema não informado",
+        name: get_in(snapshot.os, ["name"]) || gettext("Unknown system"),
         release: get_in(snapshot.os, ["release"]) || "—",
         kernel: get_in(snapshot.os, ["kernel"]) || "—",
         status: if(os_hit?, do: :vulnerable, else: :ok)
@@ -115,14 +116,14 @@ defmodule App.Inventory.Overview do
     }
   end
 
-  # Com mais de um ambiente da mesma aplicação, o nome leva o ambiente.
+  # With more than one environment of the same application, the name carries the environment.
   defp label(project, per_source) do
     if Map.get(per_source, project.source_id, 1) > 1,
       do: "#{project.name} · #{project.environment}",
       else: project.name
   end
 
-  # Link do commit só quando o repositório é conhecido e tem o formato de GitHub/GitLab (/commit/<sha>).
+  # Commit link only when the repository is known and has the GitHub/GitLab shape (/commit/<sha>).
   defp commit_href(%{repository_url: url}, sha) when is_binary(url) and is_binary(sha) do
     case App.Inventory.Source.repository_href(url) do
       nil -> nil
@@ -159,8 +160,8 @@ defmodule App.Inventory.Overview do
     %{all: all, listed: Enum.take(all, @list_deps)}
   end
 
-  # As estações do mapa: o que tem achado primeiro, depois as dependências diretas. Dentro da linha, em
-  # ordem global (mais usadas primeiro) para que o mesmo pacote caia na mesma coluna em linhas vizinhas.
+  # The map stations: what has a finding first, then the direct dependencies. Within a line, in global
+  # order (most used first) so the same package lands in the same column on neighbouring lines.
   defp stations(all, popularity) do
     all
     |> Enum.filter(&(&1.status == :vulnerable or &1.direct == true))
@@ -180,7 +181,7 @@ defmodule App.Inventory.Overview do
 
     %{
       id: f.id,
-      advisory: f.advisory_id || "sem identificador",
+      advisory: f.advisory_id || gettext("no identifier"),
       severity: severity,
       package: f.package,
       ecosystem: f.ecosystem,
@@ -188,7 +189,7 @@ defmodule App.Inventory.Overview do
       fixed_in: f.fixed_in,
       summary: f.title,
       reach: reach_atom(f.reachability),
-      evidence: f.evidence || "Análise ainda não executada",
+      evidence: f.evidence || gettext("Analysis not run yet"),
       origin: f.origin,
       confidence: f.confidence,
       propagated_from: f.propagated_from,
@@ -205,7 +206,7 @@ defmodule App.Inventory.Overview do
   defp reach_atom("unreachable"), do: :unreachable
   defp reach_atom(_), do: :unknown
 
-  # Alcançável vence; só é "sem caminho" quando todos os achados do pacote forem.
+  # Reachable wins; it is only "no call path" when every finding of the package is.
   defp reach_of([]), do: nil
 
   defp reach_of(hits) do
@@ -218,7 +219,7 @@ defmodule App.Inventory.Overview do
     end
   end
 
-  # O que os agentes disseram (recomendação), do mais grave para o menos, só de quem analisou.
+  # What the agents said (recommendation), most severe first, only from whoever analyzed.
   # Findings the server writes by itself. Anything else was touched by an agent.
   @automatic ["osv.dev", "skeleton-app-vision"]
 
@@ -254,16 +255,16 @@ defmodule App.Inventory.Overview do
   defp recent?(nil), do: false
   defp recent?(at), do: DateTime.diff(DateTime.utc_now(), at, :second) < 3600
 
-  defp last_used(nil), do: "nunca usou"
+  defp last_used(nil), do: gettext("never used")
 
   defp last_used(at) do
     min = minutes_since(at)
 
     cond do
-      min < 1 -> "agora"
-      min < 60 -> "há #{min} min"
-      min < 1440 -> "há #{div(min, 60)} h"
-      true -> "há #{div(min, 1440)} dias"
+      min < 1 -> gettext("now")
+      min < 60 -> gettext("%{count} min ago", count: min)
+      min < 1440 -> gettext("%{count} h ago", count: div(min, 60))
+      true -> ngettext("%{count} day ago", "%{count} days ago", div(min, 1440))
     end
   end
 end

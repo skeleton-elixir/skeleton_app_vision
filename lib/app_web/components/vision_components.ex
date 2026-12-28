@@ -1,18 +1,18 @@
 defmodule AppWeb.VisionComponents do
-  @moduledoc "Peças de interface compartilhadas pelas páginas do skeleton-app-vision."
+  @moduledoc "Interface pieces shared by the skeleton-app-vision pages."
   use Phoenix.Component
   use Gettext, backend: AppWeb.Gettext
 
   import AppWeb.CoreComponents, only: [icon: 1]
 
   attr :active, :atom, required: true, values: [:map, :findings, :history, :tokens, :settings]
-  slot :aside, doc: "conteúdo à direita do cabeçalho"
+  slot :aside, doc: "content on the right side of the header"
 
   def site_header(assigns) do
     ~H"""
     <header class="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-6">
       <a href="/" class="flex items-center gap-3" aria-label="skeleton-app-vision">
-        <%!-- translate: o texto pesa ~1,2px abaixo do centro da caixa; o logo desce o mesmo para alinhar à vista --%>
+        <%!-- translate: the text weighs ~1.2px below the center of the box; the logo moves down by the same so they look aligned --%>
         <svg viewBox="0 0 36 28" class="h-7 w-9 translate-y-[1.25px]" aria-hidden="true">
           <path d="M2 8 H34" stroke="var(--color-v-line-web)" stroke-width="5" stroke-linecap="round" />
           <path
@@ -34,7 +34,7 @@ defmodule AppWeb.VisionComponents do
         <span class="text-xl font-semibold">skeleton-app-vision</span>
       </a>
 
-      <nav aria-label="Principal" class="flex items-center gap-1 text-[15px]">
+      <nav aria-label={gettext("Main")} class="flex items-center gap-1 text-[15px]">
         <.link
           navigate="/"
           id="nav-map"
@@ -47,7 +47,7 @@ defmodule AppWeb.VisionComponents do
             )
           ]}
         >
-          Mapa
+          {gettext("Map")}
         </.link>
         <.link
           navigate="/findings"
@@ -61,7 +61,7 @@ defmodule AppWeb.VisionComponents do
             )
           ]}
         >
-          Achados
+          {gettext("Findings")}
         </.link>
         <.link
           navigate="/history"
@@ -98,8 +98,8 @@ defmodule AppWeb.VisionComponents do
         <.link
           navigate="/settings"
           id="nav-settings"
-          aria-label="Configurações"
-          title="Configurações"
+          aria-label={gettext("Settings")}
+          title={gettext("Settings")}
           aria-current={if(@active == :settings, do: "page")}
           class={[
             "grid size-9 place-items-center rounded-full transition-colors duration-200",

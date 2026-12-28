@@ -1,7 +1,7 @@
 defmodule App.RateLimiter do
   @moduledoc """
-  Limite de requisições por janela fixa, em memória (ETS). Protege `/api` e `/mcp` de um token vazado ou de uma
-  aplicação em loop. O estado se perde ao reiniciar, o que é aceitável: o limite é de proteção, não de cobrança.
+  Fixed-window request limit, in memory (ETS). Protects `/api` and `/mcp` from a leaked token or an
+  application stuck in a loop. State is lost on restart, which is acceptable: the limit is for protection, not billing.
   """
   use GenServer
 
@@ -11,7 +11,7 @@ defmodule App.RateLimiter do
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
   @doc """
-  Conta uma requisição de `key` na janela atual. `{:ok, restantes}` ou `{:error, retry_after_segundos}`.
+  Counts a request of `key` in the current window. `{:ok, remaining}` or `{:error, retry_after_seconds}`.
   """
   def hit(key, limit, window_seconds) do
     now = System.system_time(:second)
@@ -32,7 +32,7 @@ defmodule App.RateLimiter do
 
   @impl true
   def handle_info(:sweep, state) do
-    # Janelas de até 1h: o que tem mais de 2h de bucket já não conta para ninguém.
+    # Windows of up to 1h: a bucket older than 2h no longer counts for anyone.
     oldest = div(System.system_time(:second) - 7200, 60)
     :ets.select_delete(@table, [{{{:_, :"$1"}, :_}, [{:<, :"$1", oldest}], [true]}])
     schedule()

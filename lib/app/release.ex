@@ -19,26 +19,26 @@ defmodule App.Release do
   end
 
   @doc """
-  Cadastra uma aplicação e imprime o token da lib (aparece só agora). O ambiente (dev, staging,
-  production...) vem da própria lib: um token serve para todos os ambientes da aplicação.
+  Registers an application and prints the lib token (shown only now). The environment (dev, staging,
+  production...) comes from the lib itself: one token works for every environment of the application.
 
-      bin/app eval 'App.Release.create_application("minha-app", "elixir")'
+      bin/app eval 'App.Release.create_application("my-app", "elixir")'
   """
   def create_application(name, stack \\ "elixir") do
     with_repo(fn ->
       case App.Inventory.create_source(%{name: name, stack: stack}) do
         {:ok, source, token} ->
-          IO.puts("Aplicação criada: #{source.name} (#{source.stack})")
-          IO.puts("Token da lib (guarde agora, não será mostrado de novo):\n\n    #{token}\n")
+          IO.puts("Application created: #{source.name} (#{source.stack})")
+          IO.puts("Lib token (save it now, it will not be shown again):\n\n    #{token}\n")
 
         {:error, changeset} ->
-          IO.puts("Não foi possível criar: #{inspect(changeset.errors)}")
+          IO.puts("Could not create: #{inspect(changeset.errors)}")
       end
     end)
   end
 
   @doc """
-  Cria o token de um agente externo para o MCP e o imprime (aparece só agora).
+  Creates the token of an external MCP agent and prints it (shown only now).
 
       bin/app eval 'App.Release.create_agent("Claude")'
   """
@@ -46,11 +46,11 @@ defmodule App.Release do
     with_repo(fn ->
       case App.Agents.create_token(%{name: name}) do
         {:ok, agent, token} ->
-          IO.puts("Agente criado: #{agent.name}")
-          IO.puts("Token (guarde agora, não será mostrado de novo):\n\n    #{token}\n")
+          IO.puts("Agent created: #{agent.name}")
+          IO.puts("Token (save it now, it will not be shown again):\n\n    #{token}\n")
 
         {:error, changeset} ->
-          IO.puts("Não foi possível criar: #{inspect(changeset.errors)}")
+          IO.puts("Could not create: #{inspect(changeset.errors)}")
       end
     end)
   end
