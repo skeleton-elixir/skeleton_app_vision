@@ -1,8 +1,8 @@
 defmodule Skeleton.AppVision.ResilienceTest do
   @moduledoc """
-  A regra do skeleton-app-vision: se o servidor estiver fora do ar, lento ou respondendo lixo, o único efeito
-  numa aplicação é uma linha de Logger.error (que Sentry/AppSignal capturam). Nada levanta, nada trava,
-  nada cai.
+  The skeleton-app-vision rule: if the server is down, slow or answering garbage, the only effect on an
+  application is one Logger.error line (which Sentry/AppSignal capture). Nothing raises, nothing hangs,
+  nothing crashes.
   """
   use ExUnit.Case, async: false
 
@@ -17,7 +17,7 @@ defmodule Skeleton.AppVision.ResilienceTest do
         otp_app: :skeleton_app_vision,
         environment: "test",
         url: "http://127.0.0.1:1",
-        token: "avt_teste",
+        token: "avt_test",
         heartbeat_interval_ms: 20,
         initial_delay_ms: 0,
         request_timeout_ms: 300
@@ -34,7 +34,7 @@ defmodule Skeleton.AppVision.ResilienceTest do
 
   defp failures(pid), do: :sys.get_state(pid).failures
 
-  # Espera (sem dormir às cegas) até a condição valer.
+  # Waits (without sleeping blindly) until the condition holds.
   defp wait_until(fun, timeout \\ 3_000) do
     deadline = System.monotonic_time(:millisecond) + timeout
     do_wait(fun, deadline)
@@ -46,7 +46,7 @@ defmodule Skeleton.AppVision.ResilienceTest do
         :ok
 
       System.monotonic_time(:millisecond) > deadline ->
-        flunk("a condição não ficou verdadeira a tempo")
+        flunk("the condition did not become true in time")
 
       true ->
         receive do
@@ -59,8 +59,8 @@ defmodule Skeleton.AppVision.ResilienceTest do
   defp plug_config,
     do: config(url: "https://vision.test", req_options: [plug: {Req.Test, Skeleton.AppVision}])
 
-  describe "servidor inalcançável" do
-    test "porta fechada: o reporter segue vivo e tentando" do
+  describe "unreachable server" do
+    test "closed port: the reporter stays alive and retrying" do
       capture_log(fn ->
         pid = start_reporter(config())
         wait_until(fn -> failures(pid) >= 3 end)
@@ -68,15 +68,15 @@ defmodule Skeleton.AppVision.ResilienceTest do
       end)
     end
 
-    test "DNS que não existe" do
+    test "nonexistent DNS" do
       capture_log(fn ->
-        pid = start_reporter(config(url: "http://servidor-que-nao-existe.invalid"))
+        pid = start_reporter(config(url: "http://no-such-server.invalid"))
         wait_until(fn -> failures(pid) >= 2 end)
         assert Process.alive?(pid)
       end)
     end
 
-    test "aceita a conexão e nunca responde: o timeout corta, e rápido" do
+    test "accepts the connection and never answers: the timeout cuts it, fast" do
       {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true])
       {:ok, port} = :inet.port(listener)
       on_exit(fn -> :gen_tcp.close(listener) end)
@@ -87,16 +87,16 @@ defmodule Skeleton.AppVision.ResilienceTest do
         {microseconds, result} = :timer.tc(fn -> Reporter.report_now() end)
 
         assert {:error, _} = result
-        # request_timeout_ms é 300; com folga para a coleta do inventário
-        assert microseconds < 3_000_000, "demorou #{div(microseconds, 1000)}ms"
+        # request_timeout_ms is 300; with slack for collecting the inventory
+        assert microseconds < 3_000_000, "took #{div(microseconds, 1000)}ms"
         assert Process.alive?(pid)
       end)
     end
   end
 
-  describe "o servidor (ou algo no caminho) responde algo estranho" do
-    test "erro levantado dentro da requisição" do
-      Req.Test.stub(Skeleton.AppVision, fn _conn -> raise "bum" end)
+  describe "the server (or something on the way) answers something odd" do
+    test "error raised inside the request" do
+      Req.Test.stub(Skeleton.AppVision, fn _conn -> raise "boom" end)
 
       capture_log(fn ->
         pid = start_reporter(plug_config())
@@ -105,8 +105,8 @@ defmodule Skeleton.AppVision.ResilienceTest do
       end)
     end
 
-    test "exit dentro da requisição (que `rescue` não pega)" do
-      Req.Test.stub(Skeleton.AppVision, fn _conn -> exit(:bum) end)
+    test "exit inside the request (which `rescue` does not catch)" do
+      Req.Test.stub(Skeleton.AppVision, fn _conn -> exit(:boom) end)
 
       capture_log(fn ->
         pid = start_reporter(plug_config())
@@ -115,8 +115,8 @@ defmodule Skeleton.AppVision.ResilienceTest do
       end)
     end
 
-    test "throw dentro da requisição" do
-      Req.Test.stub(Skeleton.AppVision, fn _conn -> throw(:bola) end)
+    test "throw inside the request" do
+      Req.Test.stub(Skeleton.AppVision, fn _conn -> throw(:ball) end)
 
       capture_log(fn ->
         pid = start_reporter(plug_config())
@@ -125,7 +125,7 @@ defmodule Skeleton.AppVision.ResilienceTest do
       end)
     end
 
-    test "200 com HTML de proxy no lugar do JSON conta como falha" do
+    test "200 with proxy HTML instead of JSON counts as a failure" do
       Req.Test.stub(Skeleton.AppVision, fn conn ->
         Plug.Conn.send_resp(conn, 200, "<html>Bad Gateway</html>")
       end)
@@ -137,9 +137,9 @@ defmodule Skeleton.AppVision.ResilienceTest do
       end)
     end
 
-    test "500 com HTML" do
+    test "500 with HTML" do
       Req.Test.stub(Skeleton.AppVision, fn conn ->
-        Plug.Conn.send_resp(conn, 500, "<html>erro</html>")
+        Plug.Conn.send_resp(conn, 500, "<html>error</html>")
       end)
 
       capture_log(fn ->
@@ -149,7 +149,7 @@ defmodule Skeleton.AppVision.ResilienceTest do
       end)
     end
 
-    test "JSON sem o campo esperado" do
+    test "JSON without the expected field" do
       Req.Test.stub(Skeleton.AppVision, fn conn -> Req.Test.json(conn, %{"ok" => true}) end)
 
       capture_log(fn ->
@@ -160,29 +160,29 @@ defmodule Skeleton.AppVision.ResilienceTest do
     end
   end
 
-  describe "o que aparece no log (o que o Sentry/AppSignal veem)" do
-    test "erro na 1ª falha e depois a cada 10ª; o resto fica em debug, sem inundar" do
+  describe "what shows up in the log (what Sentry/AppSignal see)" do
+    test "error on the 1st failure and then every 10th; the rest stays at debug, no flooding" do
       log =
         capture_log([level: :debug], fn ->
           pid = start_reporter(config())
           wait_until(fn -> failures(pid) >= 12 end)
         end)
 
-      errors = Regex.scan(~r/\[error\].*não consegui falar com o servidor/, log)
-      debugs = Regex.scan(~r/\[debug\].*não consegui falar com o servidor/, log)
+      errors = Regex.scan(~r/\[error\].*could not reach the server/, log)
+      debugs = Regex.scan(~r/\[debug\].*could not reach the server/, log)
 
-      # falhas 1 e 11 viram erro (1, 11, 21...); as outras ficam em debug
+      # failures 1 and 11 become errors (1, 11, 21...); the others stay at debug
       assert length(errors) == 2
       assert length(debugs) >= 9
-      assert log =~ "nova tentativa em"
+      assert log =~ "retrying in"
     end
 
-    test "quando volta, avisa que voltou e zera a contagem" do
+    test "when it comes back, says so and resets the count" do
       {:ok, counter} = Agent.start_link(fn -> 0 end)
 
       Req.Test.stub(Skeleton.AppVision, fn conn ->
         if Agent.get_and_update(counter, &{&1, &1 + 1}) < 2 do
-          Plug.Conn.send_resp(conn, 503, "fora")
+          Plug.Conn.send_resp(conn, 503, "down")
         else
           conn
           |> Plug.Conn.put_status(201)
@@ -197,12 +197,12 @@ defmodule Skeleton.AppVision.ResilienceTest do
           assert failures(pid) == 0
         end)
 
-      assert log =~ "voltou a falar com o servidor (depois de 2 falha(s))"
+      assert log =~ "reached the server again (after 2 failure(s))"
     end
   end
 
-  describe "isolamento: nada disso pode alcançar a aplicação" do
-    test "o reporter é :temporary: se morrer, o supervisor não reinicia nem cai" do
+  describe "isolation: none of this may reach the application" do
+    test "the reporter is :temporary: if it dies, the supervisor neither restarts it nor falls" do
       assert Reporter.child_spec(config()).restart == :temporary
 
       {:ok, sup} =
@@ -221,13 +221,13 @@ defmodule Skeleton.AppVision.ResilienceTest do
       Supervisor.stop(sup)
     end
 
-    test "report_now com a lib inativa devolve erro, não levanta" do
+    test "report_now with the lib inactive returns an error, does not raise" do
       refute Process.whereis(Reporter)
       assert {:error, {:not_running, _}} = Reporter.report_now()
       assert {:error, {:not_running, _}} = Skeleton.AppVision.report_now()
     end
 
-    test "iniciar a lib não bloqueia: init devolve na hora, o envio vem depois" do
+    test "starting the lib does not block: init returns at once, sending comes later" do
       {microseconds, {:ok, pid}} =
         :timer.tc(fn -> Reporter.start_link(config(initial_delay_ms: 60_000)) end)
 

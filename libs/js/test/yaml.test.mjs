@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseYaml } from "../skeleton-app-vision-report.mjs";
 
-test("mapas aninhados, chaves com aspas e valores", () => {
+test("nested maps, quoted keys and values", () => {
   const y = parseYaml(`
-# comentário
+# comment
 lockfileVersion: '9.0'
 importers:
 
@@ -21,7 +21,7 @@ importers:
   assert.equal(y.importers["."].dependencies["react-dom"].version, "18.3.1(react@18.3.1)");
 });
 
-test("chaves com dois-pontos entre aspas (yarn berry) e valores com aspas duplas", () => {
+test("quoted keys with colons (yarn berry) and double-quoted values", () => {
   const y = parseYaml(`
 "call-bind@npm:^1.0.1, call-bind@npm:^1.0.2":
   version: 1.0.2
@@ -33,7 +33,7 @@ test("chaves com dois-pontos entre aspas (yarn berry) e valores com aspas duplas
   assert.equal(y[k].dependencies["es-errors"], "npm:^1.3.0");
 });
 
-test("{} vira mapa vazio e fluxo { ... } é ignorado sem quebrar", () => {
+test("{} becomes an empty map and flow { ... } is ignored without breaking", () => {
   const y = parseYaml(`
 snapshots:
   asynckit@0.4.0: {}
@@ -46,7 +46,7 @@ snapshots:
   assert.equal(y.snapshots["axios@1.7.2"].dependencies["follow-redirects"], "1.16.3");
 });
 
-test("listas de textos", () => {
+test("lists of strings", () => {
   const y = parseYaml(`
 axios@1.7.2:
   transitivePeerDependencies:
@@ -59,7 +59,7 @@ axios@1.7.2:
   assert.equal(y["axios@1.7.2"].dependencies.a, "1.0.0");
 });
 
-test("entrada malformada não levanta", () => {
+test("malformed input does not throw", () => {
   assert.doesNotThrow(() => parseYaml("\t\t:::\n- - -\nkey\n  : x\n'abc\n"));
   assert.deepEqual(parseYaml(""), {});
 });

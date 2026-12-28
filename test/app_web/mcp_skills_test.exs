@@ -1,5 +1,5 @@
 defmodule AppWeb.McpSkillsTest do
-  @moduledoc "A extensão Skills do MCP, de ponta a ponta pelo HTTP: skills/list, skills/get e resources/read."
+  @moduledoc "The MCP Skills extension, end to end over HTTP: skills/list, skills/get and resources/read."
   use AppWeb.ConnCase, async: false
 
   alias App.Agents
@@ -23,7 +23,7 @@ defmodule AppWeb.McpSkillsTest do
         "params" => %{
           "protocolVersion" => "2025-06-18",
           "capabilities" => %{},
-          "clientInfo" => %{"name" => "teste", "version" => "1.0"}
+          "clientInfo" => %{"name" => "test", "version" => "1.0"}
         }
       })
 
@@ -45,11 +45,11 @@ defmodule AppWeb.McpSkillsTest do
     |> body()
   end
 
-  test "o servidor declara resources (necessário para servir os arquivos)", %{init: init} do
+  test "the server declares resources (needed to serve the files)", %{init: init} do
     assert %{"result" => %{"capabilities" => %{"resources" => _}}} = init
   end
 
-  test "skills/list devolve a skill no formato da especificação", %{conn: conn} do
+  test "skills/list returns the skill in the specification format", %{conn: conn} do
     assert %{"result" => result} = rpc(conn, 2, "skills/list")
 
     assert result["resultType"] == "complete"
@@ -71,17 +71,17 @@ defmodule AppWeb.McpSkillsTest do
            )
   end
 
-  test "skills/get devolve uma skill e recusa uri desconhecida", %{conn: conn} do
+  test "skills/get returns a skill and refuses an unknown uri", %{conn: conn} do
     assert %{"result" => %{"resultType" => "complete", "skill" => %{"uri" => @uri}}} =
              rpc(conn, 3, "skills/get", %{"uri" => @uri})
 
     assert %{"error" => %{"code" => -32_602}} =
-             rpc(conn, 4, "skills/get", %{"uri" => "skill://nada/SKILL.md"})
+             rpc(conn, 4, "skills/get", %{"uri" => "skill://nothing/SKILL.md"})
 
     assert %{"error" => %{"code" => -32_602}} = rpc(conn, 5, "skills/get", %{})
   end
 
-  test "resources/read entrega o SKILL.md e as referências, com o mesmo conteúdo do digest", %{
+  test "resources/read returns SKILL.md and the references, matching the digest", %{
     conn: conn
   } do
     %{"result" => %{"skill" => %{"resources" => resources}}} =
@@ -96,11 +96,11 @@ defmodule AppWeb.McpSkillsTest do
     end
   end
 
-  test "resources/read não sai da pasta da skill", %{conn: conn} do
+  test "resources/read does not leave the skill folder", %{conn: conn} do
     for uri <- [
           "skill://skeleton-app-vision-security-review/../../mix.exs",
           "skill://skeleton-app-vision-security-review/references/..%2F..%2Fmix.exs",
-          "skill://nada/SKILL.md"
+          "skill://nothing/SKILL.md"
         ] do
       assert %{"error" => _} = rpc(conn, 8, "resources/read", %{"uri" => uri})
     end
@@ -115,7 +115,7 @@ defmodule AppWeb.McpSkillsTest do
     assert [%{"role" => "user"}] = result["result"]["messages"]
   end
 
-  test "as tools continuam funcionando ao lado das skills", %{conn: conn} do
+  test "tools keep working alongside skills", %{conn: conn} do
     assert %{"result" => %{"tools" => tools}} = rpc(conn, 9, "tools/list")
     assert "submit_findings" in Enum.map(tools, & &1["name"])
   end

@@ -30,22 +30,22 @@ defmodule Skeleton.AppVision.Config do
     }
   end
 
-  @doc "`:ok` se dá para rodar; senão `{:skip, motivo}` (a lib simplesmente não sobe)."
-  def check(%__MODULE__{enabled: false}), do: {:skip, "desligado (enabled: false)"}
+  @doc "`:ok` if it can run; otherwise `{:skip, reason}` (the lib simply does not start)."
+  def check(%__MODULE__{enabled: false}), do: {:skip, "disabled (enabled: false)"}
 
   def check(%__MODULE__{otp_app: nil}),
-    do: {:skip, "falta `config :skeleton_app_vision, otp_app: :seu_app`"}
+    do: {:skip, "missing `config :skeleton_app_vision, otp_app: :your_app`"}
 
-  def check(%__MODULE__{url: nil}), do: {:skip, "falta SKELETON_APP_VISION_URL"}
+  def check(%__MODULE__{url: nil}), do: {:skip, "SKELETON_APP_VISION_URL is missing"}
 
   def check(%__MODULE__{token: t}) when t in [nil, ""],
-    do: {:skip, "falta SKELETON_APP_VISION_TOKEN"}
+    do: {:skip, "SKELETON_APP_VISION_TOKEN is missing"}
 
   def check(%__MODULE__{}), do: :ok
 
-  # Ambiente que esta instância reporta. Prioridade: `config :skeleton_app_vision, environment:`, depois a
-  # variável SKELETON_APP_VISION_ENV, depois o Mix.env() (só existe rodando com `mix`: vira "dev"), e por fim
-  # "production" (num release o Mix não existe).
+  # Environment this instance reports. Priority: `config :skeleton_app_vision, environment:`, then the
+  # SKELETON_APP_VISION_ENV variable, then Mix.env() (only exists when running with `mix`: becomes "dev"), and
+  # finally "production" (a release has no Mix).
   defp environment(configured) do
     [configured, System.get_env("SKELETON_APP_VISION_ENV"), mix_env()]
     |> Enum.map(&blank_to_nil/1)
@@ -65,7 +65,7 @@ defmodule Skeleton.AppVision.Config do
     end
   end
 
-  # O endereço do seu servidor: `config :skeleton_app_vision, url:` ou SKELETON_APP_VISION_URL. Sem ele a lib não sobe.
+  # Your server's address: `config :skeleton_app_vision, url:` or SKELETON_APP_VISION_URL. Without it the lib does not start.
   defp url(configured) do
     [configured, System.get_env("SKELETON_APP_VISION_URL")]
     |> Enum.map(&blank_to_nil/1)

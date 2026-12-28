@@ -1,93 +1,99 @@
-# React e React Native (`skeleton-app-vision-report`)
+[English](javascript.md) | [Português (Brasil)](javascript.pt-BR.md)
 
-Instalação, CI, opções e limitações. Resumo no [README](../README.md).
+# React and React Native (`skeleton-app-vision-report`)
 
-Para JavaScript a lib é o comando **`skeleton-app-vision-report`** (`libs/js`): um arquivo só, sem dependências, que lê o
-`package.json` e o lockfile e envia o inventário. Serve para React (Next, Vite…) e para React Native (Expo ou
-não).
+Installation, CI, options and limitations. Summary in the [README](../README.md).
 
-> **Roda no build/CI, nunca dentro do app.** O token não pode ir num pacote que o usuário final baixa (site
-> ou app de loja): quem baixa consegue extraí-lo e gravar inventário falso. Por isso o comando roda na
-> máquina de build, e o token fica como **segredo do CI**.
+For JavaScript the lib is the **`skeleton-app-vision-report`** command (`libs/js`): a single file, with no
+dependencies, that reads `package.json` and the lockfile and sends the inventory. It works for React (Next,
+Vite…) and for React Native (Expo or not).
 
-**1. Instale** (no projeto da aplicação). Com **pnpm**, direto do repositório
-(um subdiretório do repositório, com `#path:`):
+> **It runs at build/CI time, never inside the app.** The token cannot ship in a bundle the end user downloads
+> (website or store app): anyone who downloads it can extract the token and record a fake inventory. So the
+> command runs on the build machine, and the token stays a **CI secret**.
+
+**1. Install** (in the application's project). With **pnpm**, straight from the repository
+(a subdirectory of the repository, with `#path:`):
 
 ```
 pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js"
 ```
 
-O `npm` **não** instala subpasta de repositório. Se você usa `npm` ou `yarn`, **copie o arquivo**
-[`libs/js/skeleton-app-vision-report.mjs`](libs/js/skeleton-app-vision-report.mjs) para o seu repositório (por exemplo, em
-`scripts/`) e use `node scripts/skeleton-app-vision-report.mjs` no lugar de `pnpm exec skeleton-app-vision-report`.
+`npm` does **not** install a repository subfolder. If you use `npm` or `yarn`, **copy the file**
+[`libs/js/skeleton-app-vision-report.mjs`](../libs/js/skeleton-app-vision-report.mjs) into your repository (for
+example, into `scripts/`) and use `node scripts/skeleton-app-vision-report.mjs` instead of
+`pnpm exec skeleton-app-vision-report`.
 
-**2. Defina no CI** `SKELETON_APP_VISION_URL` (o endereço do seu servidor) e, como segredo, o token (`SKELETON_APP_VISION_TOKEN`, o `avt_…` da tela Tokens). Nunca no código.
+**2. Set in CI** `SKELETON_APP_VISION_URL` (your server's address) and, as a secret, the token
+(`SKELETON_APP_VISION_TOKEN`, the `avt_…` from the Tokens screen). Never in the code.
 
-**3. Rode no CI, depois da instalação das dependências:**
+**3. Run it in CI, after installing the dependencies:**
 
 ```
 pnpm exec skeleton-app-vision-report --env production
 ```
 
-Por exemplo, no GitHub Actions:
+For example, in GitHub Actions:
 
 ```yaml
 - run: pnpm install --frozen-lockfile
-- name: Inventário no skeleton-app-vision (não quebra o build)
+- name: Inventory to skeleton-app-vision (does not break the build)
   run: pnpm exec skeleton-app-vision-report --env production
   env:
     SKELETON_APP_VISION_URL: ${{ vars.SKELETON_APP_VISION_URL }}
     SKELETON_APP_VISION_TOKEN: ${{ secrets.SKELETON_APP_VISION_TOKEN }}
 ```
 
-Num `Dockerfile` (BuildKit), com o token como *secret* de build (nunca `ARG`, que fica no histórico da imagem):
+In a `Dockerfile` (BuildKit), with the token as a build *secret* (never `ARG`, which stays in the image history):
 
 ```dockerfile
 RUN --mount=type=secret,id=skeleton_app_vision_token \
-    SKELETON_APP_VISION_URL=https://vision.seu-dominio.com SKELETON_APP_VISION_TOKEN="$(cat /run/secrets/skeleton_app_vision_token)" pnpm exec skeleton-app-vision-report --env production
+    SKELETON_APP_VISION_URL=https://vision.your-domain.com SKELETON_APP_VISION_TOKEN="$(cat /run/secrets/skeleton_app_vision_token)" pnpm exec skeleton-app-vision-report --env production
 ```
 
 ```
 docker build --secret id=skeleton_app_vision_token,env=SKELETON_APP_VISION_TOKEN .
 ```
 
-**React Native:** é o mesmo comando, na raiz do projeto, num passo do CI depois da instalação (no EAS Build,
-pode ser o hook `eas-build-post-install` do `package.json`, mas confira na documentação do EAS, que eu não testei; guarde o token como segredo do EAS). Use `--env production`
-nos builds de loja e, por exemplo, `--env staging` nos internos. Cada ambiente aparece sozinho na tela Tokens.
+**React Native:** it is the same command, at the project root, in a CI step after installation (on EAS Build it
+can be the `eas-build-post-install` hook in `package.json`, but check the EAS documentation, as I have not
+tested this; keep the token as an EAS secret). Use `--env production` for store builds and, for example,
+`--env staging` for internal ones. Each environment shows up on its own on the Tokens screen.
 
-**4. Confira.** Deve imprimir:
+**4. Check.** It should print:
 
 ```
-skeleton-app-vision: inventário enviado (new, 87 componentes, ambiente production, pnpm-lock.yaml)
+skeleton-app-vision: inventory sent (new, 87 components, environment production, pnpm-lock.yaml)
 ```
 
-e a aplicação ganha o ambiente na tela **Tokens**. Para ver o que seria enviado sem enviar (e sem token):
-`pnpm exec skeleton-app-vision-report --dry-run`.
+and the application gains the environment on the **Tokens** screen. To see what would be sent without sending it
+(and without a token): `pnpm exec skeleton-app-vision-report --dry-run`.
 
-**O que ele lê e envia:**
-- Lockfiles: **pnpm 8 e 9** (`pnpm-lock.yaml`), **yarn 1** e **yarn 2+** (`yarn.lock`) e **npm 7+**
-  (`package-lock.json`). Foram testados com lockfiles reais de cada gerenciador, e os quatro primeiros dão
-  exatamente o mesmo resultado para o mesmo `package.json`.
-- Cada dependência com **versão**, se é **direta** ou **transitiva** e **quem a trouxe** (`via`, ex.:
-  `follow-redirects ← axios`). `loaded` é `true` para o que está em `dependencies` (e suas filhas) e `false`
-  para o que só existe por `devDependencies` (ferramentas de build).
-- Runtime: Node.js (o do build; use `--node-version` se o seu runtime for outro), React, React Native, Expo
-  e Next.js, quando presentes. Sistema operacional: o da máquina de build.
-- **Só nomes e versões.** Nunca código-fonte, variáveis de ambiente nem o conteúdo do `package.json`.
+**What it reads and sends:**
+- Lockfiles: **pnpm 8 and 9** (`pnpm-lock.yaml`), **yarn 1** and **yarn 2+** (`yarn.lock`) and **npm 7+**
+  (`package-lock.json`). They were tested with real lockfiles from each manager, and the first four give exactly
+  the same result for the same `package.json`.
+- Each dependency with its **version**, whether it is **direct** or **transitive** and **who brought it in**
+  (`via`, e.g. `follow-redirects ← axios`). `loaded` is `true` for what is in `dependencies` (and their
+  children) and `false` for what exists only because of `devDependencies` (build tools).
+- Runtime: Node.js (the build's; use `--node-version` if your runtime is different), React, React Native, Expo
+  and Next.js, when present. Operating system: the build machine's.
+- **Only names and versions.** Never source code, environment variables or the contents of `package.json`.
 
-**Se o skeleton-app-vision estiver fora do ar, o seu build não falha:** o comando avisa em uma linha e termina com
-código 0 (timeout de 10 s e uma nova tentativa). Quem quiser o contrário usa `--strict`.
+**If skeleton-app-vision is down, your build does not fail:** the command warns in one line and exits with code
+0 (10 s timeout and one retry). If you want the opposite, use `--strict`.
 
-| Opção | Para quê |
+| Option | What for |
 |---|---|
-| `--env <nome>` | ambiente (padrão: `SKELETON_APP_VISION_ENV`, ou `production`) |
-| `--dry-run` | imprime o inventário e não envia |
-| `--strict` | sai com erro (código 1) se não conseguir enviar |
-| `--lockfile <arquivo>` | força um lockfile (padrão: detecta `pnpm-lock.yaml`, `yarn.lock` ou `package-lock.json`) |
-| `--node-version <v>` | versão do Node a reportar |
-| `--timeout <ms>` | tempo máximo por requisição (padrão 10000) |
-| `--url <endereço>` | endereço do seu servidor (obrigatório; ou `SKELETON_APP_VISION_URL`) |
+| `--env <name>` | environment (default: `SKELETON_APP_VISION_ENV`, or `production`) |
+| `--dry-run` | prints the inventory and does not send it |
+| `--strict` | exits with an error (code 1) if it cannot send |
+| `--lockfile <file>` | forces a lockfile (default: detects `pnpm-lock.yaml`, `yarn.lock` or `package-lock.json`) |
+| `--node-version <v>` | Node version to report |
+| `--timeout <ms>` | maximum time per request (default 10000) |
+| `--url <address>` | your server's address (required; or `SKELETON_APP_VISION_URL`) |
 
-**Limitações conhecidas:** monorepos com *workspaces* (o comando espera o lockfile na pasta do app, ao lado do
-`package.json`); `npm` com lockfile v1, `pnpm` 7 ou anterior e `bun.lockb` (a mensagem diz o que atualizar);
-dependências por git, arquivo ou workspace não entram no inventário (o comando avisa quais ficaram de fora).
+**Known limitations:** monorepos with *workspaces* (the command expects the lockfile in the app's folder, next to
+`package.json`); `npm` with a v1 lockfile, `pnpm` 7 or earlier and `bun.lockb` (the message says what to
+upgrade); git, file or workspace dependencies are not included in the inventory (the command says which were
+left out).

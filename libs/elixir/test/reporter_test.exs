@@ -13,7 +13,7 @@ defmodule Skeleton.AppVision.ReporterTest do
       otp_app: :skeleton_app_vision,
       environment: "staging",
       url: "https://vision.test",
-      token: "avt_token_de_teste",
+      token: "avt_test_token",
       heartbeat_interval_ms: 50,
       initial_delay_ms: 0,
       req_options: [plug: {Req.Test, Skeleton.AppVision}]
@@ -28,7 +28,7 @@ defmodule Skeleton.AppVision.ReporterTest do
     pid
   end
 
-  test "ao subir envia o inventário com o token e depois só heartbeat", %{
+  test "on boot sends the inventory with the token and then only heartbeats", %{
     config: config,
     test_pid: test_pid
   } do
@@ -54,7 +54,7 @@ defmodule Skeleton.AppVision.ReporterTest do
 
     start_reporter(config)
 
-    assert_receive {:request, "/api/ingest", ["Bearer avt_token_de_teste"], payload}, 1_000
+    assert_receive {:request, "/api/ingest", ["Bearer avt_test_token"], payload}, 1_000
     assert payload["components"] != []
     assert payload["environment"] == "staging"
     assert payload["os"]["name"] != ""
@@ -66,7 +66,7 @@ defmodule Skeleton.AppVision.ReporterTest do
     refute_receive {:request, "/api/ingest", _, _}, 200
   end
 
-  test "resend: true no heartbeat reenvia o inventário completo", %{
+  test "resend: true on the heartbeat resends the whole inventory", %{
     config: config,
     test_pid: test_pid
   } do
@@ -82,7 +82,7 @@ defmodule Skeleton.AppVision.ReporterTest do
           |> Req.Test.json(%{"status" => "new", "fingerprint" => @fingerprint})
 
         "/api/heartbeat" ->
-          # só o primeiro heartbeat pede o reenvio
+          # only the first heartbeat asks for a resend
           resend = Agent.get_and_update(agent, &{&1 == 0, &1 + 1})
           Req.Test.json(conn, %{"status" => "x", "resend" => resend})
       end
@@ -94,7 +94,7 @@ defmodule Skeleton.AppVision.ReporterTest do
     assert_receive :ingest, 1_000
   end
 
-  test "servidor fora do ar: tenta de novo e a aplicação segue de pé", %{
+  test "server down: retries and the application stays up", %{
     config: config,
     test_pid: test_pid
   } do
@@ -105,7 +105,7 @@ defmodule Skeleton.AppVision.ReporterTest do
       send(test_pid, {:attempt, attempt})
 
       if attempt < 2 do
-        Plug.Conn.send_resp(conn, 503, "indisponível")
+        Plug.Conn.send_resp(conn, 503, "unavailable")
       else
         conn
         |> Plug.Conn.put_status(201)
@@ -121,18 +121,18 @@ defmodule Skeleton.AppVision.ReporterTest do
     assert Process.alive?(pid)
   end
 
-  test "token recusado (401) não derruba o processo", %{config: config, test_pid: test_pid} do
+  test "a rejected token (401) does not crash the process", %{config: config, test_pid: test_pid} do
     Req.Test.stub(Skeleton.AppVision, fn conn ->
-      send(test_pid, :recusado)
+      send(test_pid, :rejected)
       conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{"error" => "unauthorized"})
     end)
 
     pid = start_reporter(config)
-    assert_receive :recusado, 1_000
+    assert_receive :rejected, 1_000
     assert Process.alive?(pid)
   end
 
-  describe "Config.load/0: ambiente" do
+  describe "Config.load/0: environment" do
     setup do
       on_exit(fn ->
         Application.delete_env(:skeleton_app_vision, :environment)
@@ -140,29 +140,29 @@ defmodule Skeleton.AppVision.ReporterTest do
       end)
     end
 
-    test "o configurado vence a variável de ambiente" do
+    test "the configured value beats the environment variable" do
       Application.put_env(:skeleton_app_vision, :environment, "staging")
       System.put_env("SKELETON_APP_VISION_ENV", "qa")
       assert Config.load().environment == "staging"
     end
 
-    test "sem config, vale SKELETON_APP_VISION_ENV" do
+    test "without config, SKELETON_APP_VISION_ENV applies" do
       System.put_env("SKELETON_APP_VISION_ENV", "qa")
       assert Config.load().environment == "qa"
     end
 
-    test "sem nada, rodando com mix, vale o Mix.env" do
+    test "with nothing, running with mix, Mix.env applies" do
       assert Config.load().environment == "test"
     end
 
-    test "valor em branco é ignorado" do
+    test "a blank value is ignored" do
       Application.put_env(:skeleton_app_vision, :environment, "   ")
       System.put_env("SKELETON_APP_VISION_ENV", "")
       assert Config.load().environment == "test"
     end
   end
 
-  describe "Config.load/0: endereço" do
+  describe "Config.load/0: address" do
     setup do
       on_exit(fn ->
         Application.delete_env(:skeleton_app_vision, :url)
@@ -170,25 +170,25 @@ defmodule Skeleton.AppVision.ReporterTest do
       end)
     end
 
-    test "sem endereço a lib não sobe" do
+    test "without an address the lib does not start" do
       assert Config.load().url == nil
     end
 
-    test "dá para trocar por config ou variável (testar contra um servidor local)" do
+    test "can be changed by config or variable (testing against a local server)" do
       System.put_env("SKELETON_APP_VISION_URL", "http://localhost:4000/")
       assert Config.load().url == "http://localhost:4000"
 
-      Application.put_env(:skeleton_app_vision, :url, "http://outro:4000")
-      assert Config.load().url == "http://outro:4000"
+      Application.put_env(:skeleton_app_vision, :url, "http://other:4000")
+      assert Config.load().url == "http://other:4000"
     end
 
-    test "valor em branco é como não ter endereço" do
+    test "a blank value is like having no address" do
       System.put_env("SKELETON_APP_VISION_URL", "  ")
       Application.put_env(:skeleton_app_vision, :url, "")
       assert Config.load().url == nil
     end
 
-    test "endereço e token são obrigatórios para a lib ligar" do
+    test "address and token are required for the lib to start" do
       config = %{Config.load() | otp_app: :skeleton_app_vision, url: nil, token: "avt_x"}
       assert {:skip, msg} = Config.check(config)
       assert msg =~ "SKELETON_APP_VISION_URL"
@@ -201,7 +201,7 @@ defmodule Skeleton.AppVision.ReporterTest do
   end
 
   describe "Config.check/1" do
-    test "só liga com tudo configurado", %{config: config} do
+    test "only starts with everything configured", %{config: config} do
       assert Config.check(config) == :ok
       assert {:skip, _} = Config.check(%{config | enabled: false})
       assert {:skip, msg} = Config.check(%{config | otp_app: nil})

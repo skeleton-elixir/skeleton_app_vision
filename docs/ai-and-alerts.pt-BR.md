@@ -1,8 +1,10 @@
+[English](ai-and-alerts.md) | [Português (Brasil)](ai-and-alerts.pt-BR.md)
+
 # IA (MCP), achados, avisos e limites
 
 Como conectar uma IA e o que o skeleton-app-vision faz com os achados e com os avisos.
 
-Na tela **Tokens → Acesso de IA (MCP)**, crie um acesso (outro token, `avm_…`, só para consultar). A própria
+Na tela **Tokens → Acesso de IA (MCP)**, crie um acesso (outro token, `avm_…`, separado do token da aplicação). A própria
 tela traz exemplos de configuração para Claude Code, Cursor, Claude Desktop e clientes genéricos. O
 endpoint é `https://SEU-ENDERECO/mcp` (Streamable HTTP, `Authorization: Bearer avm_…`).
 

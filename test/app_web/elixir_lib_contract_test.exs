@@ -1,10 +1,10 @@
 defmodule AppWeb.ElixirLibContractTest do
   @moduledoc """
-  Contrato com a lib Elixir (`libs/elixir`): o JSON que ela gera de verdade (fixture capturada de
-  `Skeleton.AppVision.Collector.collect/1`) precisa ser aceito pelo servidor. Se a lib ou o `Payload` mudarem
-  e deixarem de se entender, este teste quebra.
+  Contract with the Elixir lib (`libs/elixir`): the JSON it really produces (fixture captured from
+  `Skeleton.AppVision.Collector.collect/1`) must be accepted by the server. If the lib or `Payload` change and
+  stop understanding each other, this test breaks.
 
-  Para regenerar a fixture, na pasta `libs/elixir`:
+  To regenerate the fixture, in the `libs/elixir` folder:
 
       mix run -e 'IO.puts(Jason.encode!(Skeleton.AppVision.Collector.collect(:skeleton_app_vision), pretty: true))'
   """
@@ -16,7 +16,7 @@ defmodule AppWeb.ElixirLibContractTest do
 
   @payload "test/fixtures/elixir_lib_payload.json" |> File.read!() |> Jason.decode!()
 
-  test "o inventário real da lib é aceito e guardado fielmente", %{conn: conn} do
+  test "the lib's real inventory is accepted and stored faithfully", %{conn: conn} do
     {project, token} = project_fixture()
 
     conn =
@@ -26,7 +26,7 @@ defmodule AppWeb.ElixirLibContractTest do
 
     assert %{"status" => "new"} = json_response(conn, 201)
 
-    # o ambiente vem da lib ("dev" na fixture), não do cadastro
+    # the environment comes from the lib ("dev" in the fixture), not from the registration
     [dev] = Inventory.find_projects(project.name, "dev")
     snapshot = Inventory.current_snapshot(dev)
     assert length(snapshot.components) == length(@payload["components"])
@@ -39,9 +39,10 @@ defmodule AppWeb.ElixirLibContractTest do
     assert finch.ecosystem == "hex"
   end
 
-  test "o ambiente que a lib informa vira um ambiente da aplicação, sem cadastrá-lo antes", %{
-    conn: conn
-  } do
+  test "the environment the lib reports becomes an application environment, without registering it first",
+       %{
+         conn: conn
+       } do
     {_project, token} = project_fixture()
 
     conn =
@@ -53,7 +54,7 @@ defmodule AppWeb.ElixirLibContractTest do
     assert [%{environment: "dev"}] = Inventory.find_projects("acme-api", "dev")
   end
 
-  test "reenviar o mesmo inventário da lib não duplica", %{conn: conn} do
+  test "resending the same lib inventory does not duplicate it", %{conn: conn} do
     {_project, token} = project_fixture()
     authed = put_req_header(conn, "authorization", "Bearer " <> token)
 

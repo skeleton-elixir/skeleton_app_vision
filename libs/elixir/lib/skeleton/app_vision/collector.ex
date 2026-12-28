@@ -1,13 +1,13 @@
 defmodule Skeleton.AppVision.Collector do
   @moduledoc """
-  Monta o inventário a partir do que está carregado na VM: dependências Hex (com o caminho que
-  trouxe cada transitiva), runtime, sistema operacional e a versão do OpenSSL.
+  Builds the inventory from what is loaded in the VM: Hex dependencies (with the path that brought in each
+  transitive one), runtime, operating system and the OpenSSL version.
 
-  Só nomes e versões. Nunca lê código, configuração nem variáveis de ambiente.
+  Only names and versions. Never reads code, configuration or environment variables.
   """
 
-  # Apps que vêm com o Erlang/OTP e com o Elixir não são dependências Hex.
-  # A lista é fixada na compilação (mesmo OTP do runtime, pois é a mesma imagem).
+  # Apps that ship with Erlang/OTP and with Elixir are not Hex dependencies.
+  # The list is fixed at compile time (same OTP as the runtime, as it is the same image).
   @otp_apps (case File.ls(Path.join(to_string(:code.root_dir()), "lib")) do
                {:ok, entries} ->
                  entries |> Enum.map(&(&1 |> String.split("-") |> hd() |> String.to_atom()))
@@ -18,7 +18,7 @@ defmodule Skeleton.AppVision.Collector do
   @elixir_apps [:elixir, :logger, :eex, :mix, :iex, :ex_unit]
   @self :skeleton_app_vision
 
-  @doc "Inventário completo (mapa com chaves string, pronto para JSON)."
+  @doc "Complete inventory (map with string keys, ready for JSON)."
   def collect(otp_app, environment \\ nil) when is_atom(otp_app) do
     base = %{
       "started_at" => DateTime.to_iso8601(started_at()),
@@ -32,8 +32,8 @@ defmodule Skeleton.AppVision.Collector do
     if sha = git_sha(), do: Map.put(base, "git_sha", sha), else: base
   end
 
-  # Commit em execução. A lib não roda `git` (num release não há repositório): lê a configuração ou
-  # a variável que o build da imagem já costuma deixar (`ARG GIT_SHA` + `ENV GIT_SHA=$GIT_SHA`).
+  # Running commit. The lib does not run `git` (a release has no repository): it reads the configuration or
+  # the variable the image build usually leaves (`ARG GIT_SHA` + `ENV GIT_SHA=$GIT_SHA`).
   @sha_vars ~w(SKELETON_APP_VISION_GIT_SHA GIT_SHA SOURCE_COMMIT GITHUB_SHA COMMIT_SHA)
 
   @doc false
@@ -45,13 +45,13 @@ defmodule Skeleton.AppVision.Collector do
     end)
   end
 
-  # ── dependências ────────────────────────────────────────────────────────
+  # ── dependencies ────────────────────────────────────────────────────────
 
   @doc false
   def components(otp_app) do
     started = Application.started_applications() |> MapSet.new(&elem(&1, 0))
 
-    # A própria lib fica NO grafo (é dependência do app e traz req, finch...), mas não na lista de saída.
+    # The lib itself stays IN the graph (it is an app dependency and brings req, finch...), not in the output list.
     hex =
       Application.loaded_applications()
       |> Enum.map(&elem(&1, 0))
@@ -62,7 +62,7 @@ defmodule Skeleton.AppVision.Collector do
     hex
     |> Enum.reject(&(&1 == @self))
     |> Enum.map(fn app ->
-      # Fora do grafo (carregada, mas ninguém depende dela): nunca "direta".
+      # Outside the graph (loaded, but nothing depends on it): never "direct".
       {direct, path} =
         case Map.fetch(paths, app) do
           {:ok, path} -> {path == [], path}
@@ -82,8 +82,8 @@ defmodule Skeleton.AppVision.Collector do
   end
 
   @doc """
-  Para cada dependência Hex, o caminho (dependências que a trouxeram) a partir das diretas.
-  Direta → `[]`. `deps_fun` devolve as aplicações de que um app depende (injetável para teste).
+  For each Hex dependency, the path (dependencies that brought it in) starting from the direct ones.
+  Direct → `[]`. `deps_fun` returns the applications an app depends on (injectable for tests).
   """
   def dependency_paths(otp_app, hex_apps, deps_fun) do
     hex = MapSet.new(hex_apps)
@@ -119,7 +119,7 @@ defmodule Skeleton.AppVision.Collector do
 
   defp lib_version, do: version(@self)
 
-  # ── runtime e SO ────────────────────────────────────────────────────────
+  # ── runtime and OS ────────────────────────────────────────────────────────
 
   defp runtime do
     [
@@ -196,10 +196,10 @@ defmodule Skeleton.AppVision.Collector do
     _ -> nil
   end
 
-  # ── pacotes do SO ───────────────────────────────────────────────────────
+  # ── OS packages ───────────────────────────────────────────────────────
 
-  # Lê o banco do gerenciador de pacotes (não executa nada). Os avisos de Debian, Ubuntu e Alpine são
-  # por pacote-fonte, então é esse nome (e a versão dele) que vai. Fora do Linux, lista vazia.
+  # Reads the package manager database (runs nothing). Debian, Ubuntu and Alpine advisories are per source
+  # package, so that name (and its version) is what gets sent. Outside Linux, an empty list.
   @doc false
   def os_packages(dpkg \\ "/var/lib/dpkg/status", apk \\ "/lib/apk/db/installed") do
     cond do
@@ -228,7 +228,7 @@ defmodule Skeleton.AppVision.Collector do
     end
   end
 
-  # "Chave: valor" (dpkg) e "K:valor" (apk).
+  # "Key: value" (dpkg) and "K:value" (apk).
   defp fields(block) do
     for line <- String.split(block, "\n"),
         [key, value] <- [String.split(line, ":", parts: 2)],
@@ -238,7 +238,7 @@ defmodule Skeleton.AppVision.Collector do
 
   defp dpkg_package(%{"Package" => name, "Version" => version, "Status" => status} = fields) do
     if String.ends_with?(status, " installed") do
-      # "Source: openssl (3.0.11-1)": nome e, quando difere, versão do pacote-fonte.
+      # "Source: openssl (3.0.11-1)": source package name and, when it differs, its version.
       case Regex.run(~r/^(\S+)(?:\s+\((.+)\))?$/, fields["Source"] || name) do
         [_, source] -> {source, version}
         [_, source, source_version] -> {source, source_version}
@@ -263,7 +263,7 @@ defmodule Skeleton.AppVision.Collector do
     }
   end
 
-  # OpenSSL embutido na VM (alvo comum de CVEs de SO, ver `:crypto.info_lib/0`).
+  # OpenSSL embedded in the VM (a common target of OS CVEs, see `:crypto.info_lib/0`).
   defp system_components do
     with [{_name, _num, text} | _] <- safe_info_lib(),
          [_, version] <- Regex.run(~r/(\d+\.\d+\.\d+)/, to_string(text)) do

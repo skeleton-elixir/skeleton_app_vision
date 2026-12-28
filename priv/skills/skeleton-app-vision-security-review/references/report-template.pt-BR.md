@@ -1,6 +1,8 @@
+[English](report-template.md) | [Português (Brasil)](report-template.pt-BR.md)
+
 # Modelo de relatório
 
-Português, direto, para uma equipe de desenvolvimento e segurança. Sem enfeite.
+No idioma de quem pediu, direto, para uma equipe de desenvolvimento e segurança. Sem enfeite.
 
 ```
 # Revisão de segurança: <escopo> · <data>

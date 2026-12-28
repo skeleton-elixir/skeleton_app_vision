@@ -5,7 +5,7 @@ defmodule Skeleton.AppVision.OsPackagesTest do
 
   @moduletag :tmp_dir
 
-  test "dpkg: usa o pacote-fonte e ignora o que foi removido", %{tmp_dir: dir} do
+  test "dpkg: uses the source package and ignores what was removed", %{tmp_dir: dir} do
     path = Path.join(dir, "status")
 
     File.write!(path, """
@@ -17,15 +17,15 @@ defmodule Skeleton.AppVision.OsPackagesTest do
     Package: openssl
     Status: install ok installed
     Version: 3.0.11-1~deb12u2
-    Description: ferramenta
-     com: dois pontos
+    Description: tool
+     with: a colon
 
     Package: libfoo1
     Status: install ok installed
     Source: foo (2.0-1)
     Version: 2.0-1+b1
 
-    Package: velho
+    Package: old
     Status: deinstall ok config-files
     Version: 1.0
     """)
@@ -34,10 +34,10 @@ defmodule Skeleton.AppVision.OsPackagesTest do
              %{"name" => "foo", "version" => "2.0-1"},
              %{"name" => "openssl", "ecosystem" => "deb"}
            ] =
-             Collector.os_packages(path, "/nada")
+             Collector.os_packages(path, "/nothing")
   end
 
-  test "apk: usa a origem", %{tmp_dir: dir} do
+  test "apk: uses the origin", %{tmp_dir: dir} do
     path = Path.join(dir, "installed")
     File.write!(path, "C:x\nP:libcrypto3\nV:3.1.4-r0\no:openssl\n\nP:musl\nV:1.2.4-r2\n")
 
@@ -45,10 +45,10 @@ defmodule Skeleton.AppVision.OsPackagesTest do
              %{"name" => "musl"},
              %{"name" => "openssl", "version" => "3.1.4-r0", "ecosystem" => "apk"}
            ] =
-             Collector.os_packages("/nada", path)
+             Collector.os_packages("/nothing", path)
   end
 
-  test "fora do Linux não envia nada" do
-    assert Collector.os_packages("/nada", "/nada") == []
+  test "outside Linux nothing is sent" do
+    assert Collector.os_packages("/nothing", "/nothing") == []
   end
 end

@@ -1,3 +1,5 @@
+[English](reference.md) | [Português (Brasil)](reference.pt-BR.md)
+
 # Referência: API, variáveis e problemas comuns
 
 Para quem integra uma stack sem lib, ou precisa diagnosticar algo.
@@ -44,7 +46,7 @@ Se a resposta trouxer `"resend": true`, o servidor não conhece aquele inventár
 | `SKELETON_APP_VISION_TOKEN` | token `avt_…` da aplicação | sem ele a lib fica inativa |
 | `SKELETON_APP_VISION_URL` | endereço do seu servidor (**obrigatório**; ex.: `http://localhost:4000` para testar) | sem ele a lib fica inativa |
 | `SKELETON_APP_VISION_ENV` | ambiente a reportar (`staging`, `qa`…) | Elixir: `dev` com `mix`, `production` num release. `skeleton-app-vision-report`: `production` |
-| `SKELETON_APP_VISION_GIT_SHA` | commit em execução (opcional). Liga a versão em produção ao commit que a IA vai corrigir; o painel mostra o commit com link para o repositório | a lib Elixir também lê `GIT_SHA`, `SOURCE_COMMIT`, `GITHUB_SHA` e `COMMIT_SHA` (no Docker: `ARG GIT_SHA` + `ENV GIT_SHA=$GIT_SHA`). O `skeleton-app-vision-report` lê `GITHUB_SHA`, `CI_COMMIT_SHA` e `COMMIT_SHA` e, sem elas, roda `git rev-parse HEAD` |
+| `SKELETON_APP_VISION_GIT_SHA` | commit em execução (opcional). Liga a versão em produção ao commit que a IA vai corrigir; o painel mostra o commit com link para o repositório | a lib Elixir também lê `GIT_SHA`, `SOURCE_COMMIT`, `GITHUB_SHA` e `COMMIT_SHA` (no Docker: `ARG GIT_SHA` + `ENV GIT_SHA=$GIT_SHA`). O `skeleton-app-vision-report` lê `GIT_SHA`, `GITHUB_SHA`, `CI_COMMIT_SHA`, `COMMIT_SHA` e `VERCEL_GIT_COMMIT_SHA` e, sem elas, roda `git rev-parse HEAD` |
 
 Na lib Elixir também dá para configurar em código: `config :skeleton_app_vision, environment: "staging"` e `token:`.
 O `skeleton-app-vision-report` lê as mesmas variáveis (e aceita `--env`, `--token` e `--url` na linha de comando).
@@ -53,9 +55,9 @@ O `skeleton-app-vision-report` lê as mesmas variáveis (e aceita `--env`, `--to
 
 | O que aparece | Causa | O que fazer |
 |---|---|---|
-| `[skeleton_app_vision] inativo: falta SKELETON_APP_VISION_TOKEN` | variável não definida | defina e reinicie |
-| `inativo: falta config :skeleton_app_vision, otp_app:` | faltou o passo 2 | adicione o `otp_app` |
-| `falha (HTTP 401)` | token errado, ou já renovado | copie de novo ou renove o token na tela Tokens |
-| `falha (HTTP 422)` | ambiente inválido, ou 10 ambientes já usados | veja o motivo no corpo da resposta |
-| `não consegui falar com o servidor (...)` | skeleton-app-vision fora do ar ou sem acesso de rede | a aplicação segue normal; a lib tenta de novo sozinha |
+| `[skeleton_app_vision] inactive: SKELETON_APP_VISION_TOKEN is missing` | variável não definida | defina e reinicie |
+| `inactive: missing config :skeleton_app_vision, otp_app:` | faltou o passo 2 | adicione o `otp_app` |
+| `could not reach the server (HTTP 401)` | token errado, ou já renovado | copie de novo ou renove o token na tela Tokens |
+| `could not reach the server (HTTP 422)` | ambiente inválido, ou 10 ambientes já usados | veja o motivo no corpo da resposta |
+| `could not reach the server (...)` | skeleton-app-vision fora do ar ou sem acesso de rede | a aplicação segue normal; a lib tenta de novo sozinha |
 | nada no log | o `mix` ainda estava compilando as dependências na primeira vez | espere o boot; o envio ocorre ~5 s depois |

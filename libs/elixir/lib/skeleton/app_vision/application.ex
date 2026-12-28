@@ -13,7 +13,7 @@ defmodule Skeleton.AppVision.Application do
           [{Skeleton.AppVision.Reporter, config}]
 
         {:skip, reason} ->
-          Logger.info("[skeleton_app_vision] inativo: #{reason}")
+          Logger.info("[skeleton_app_vision] inactive: #{reason}")
           []
       end
 

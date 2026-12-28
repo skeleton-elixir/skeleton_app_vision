@@ -4,11 +4,11 @@ defmodule Skeleton.AppVision.CollectorTest do
   alias Skeleton.AppVision.Collector
 
   describe "dependency_paths/3" do
-    # raiz → a → b → c ; raiz → d ; e solto (carregado mas ninguém depende)
+    # root → a → b → c ; root → d ; e is loose (loaded but nothing depends on it)
     @graph %{root: [:a, :d, :kernel], a: [:b], b: [:c, :a], c: [], d: [:b], e: []}
     defp deps(app), do: Map.get(@graph, app, [])
 
-    test "diretas têm caminho vazio; transitivas, o caminho que as trouxe" do
+    test "direct ones have an empty path; transitive ones, the path that brought them" do
       paths = Collector.dependency_paths(:root, [:a, :b, :c, :d, :e], &deps/1)
 
       assert paths[:a] == []
@@ -17,14 +17,14 @@ defmodule Skeleton.AppVision.CollectorTest do
       assert paths[:c] == [:a, :b]
     end
 
-    test "o caminho é o mais curto, não o primeiro encontrado" do
+    test "the path is the shortest one, not the first found" do
       graph = %{root: [:a, :z], a: [:b], z: [:b], b: []}
       paths = Collector.dependency_paths(:root, [:a, :z, :b], &Map.get(graph, &1, []))
       assert paths[:b] in [[:a], [:z]]
       assert length(paths[:b]) == 1
     end
 
-    test "o caminho atravessa um app que não aparece na saída (a própria lib)" do
+    test "the path goes through an app that is not in the output (the lib itself)" do
       graph = %{root: [:self], self: [:req], req: [:finch], finch: []}
       paths = Collector.dependency_paths(:root, [:self, :req, :finch], &Map.get(graph, &1, []))
 
@@ -33,30 +33,30 @@ defmodule Skeleton.AppVision.CollectorTest do
       assert paths[:finch] == [:self, :req]
     end
 
-    test "ciclos não travam" do
+    test "cycles do not hang" do
       graph = %{root: [:a], a: [:b], b: [:a]}
       paths = Collector.dependency_paths(:root, [:a, :b], &Map.get(graph, &1, []))
       assert paths == %{a: [], b: [:a]}
     end
 
-    test "apps fora da lista Hex (OTP) são ignorados; app sem caminho não aparece" do
+    test "apps outside the Hex list (OTP) are ignored; an app without a path is absent" do
       paths = Collector.dependency_paths(:root, [:a, :b, :c, :d, :e], &deps/1)
       refute Map.has_key?(paths, :kernel)
       refute Map.has_key?(paths, :e)
     end
   end
 
-  describe "collect/1 numa VM real" do
+  describe "collect/1 on a real VM" do
     setup do
       %{inventory: Collector.collect(:skeleton_app_vision)}
     end
 
-    test "inclui o ambiente só quando informado" do
+    test "includes the environment only when given" do
       refute Map.has_key?(Collector.collect(:skeleton_app_vision), "environment")
       assert Collector.collect(:skeleton_app_vision, "staging")["environment"] == "staging"
     end
 
-    test "tem o formato que o servidor espera", %{inventory: inv} do
+    test "has the shape the server expects", %{inventory: inv} do
       assert is_binary(inv["started_at"])
       assert inv["lib"] == %{"name" => "skeleton_app_vision", "version" => "0.1.0"}
       assert is_binary(inv["os"]["name"]) and inv["os"]["name"] != ""
@@ -74,7 +74,7 @@ defmodule Skeleton.AppVision.CollectorTest do
       assert Enum.find(inv["runtime"], &(&1["name"] == "Erlang/OTP"))["version"] == full
     end
 
-    test "dependências Hex vêm com direta/transitiva e caminho", %{inventory: inv} do
+    test "Hex dependencies come with direct/transitive and path", %{inventory: inv} do
       by_name = Map.new(inv["components"], &{&1["name"], &1})
 
       assert %{"ecosystem" => "hex", "direct" => true, "via" => []} = by_name["req"]
@@ -82,16 +82,16 @@ defmodule Skeleton.AppVision.CollectorTest do
       assert List.first(via) == "req"
     end
 
-    test "quem só é alcançável pela própria lib não vira \"direta\" (host sem deps próprias)" do
-      # host = um app que não existe como aplicação carregada: nada é alcançável a partir dele
-      inv = Collector.collect(:app_inexistente)
+    test "what is only reachable through the lib does not become \"direct\" (host without own deps)" do
+      # host = an app that does not exist as a loaded application: nothing is reachable from it
+      inv = Collector.collect(:missing_app)
       by_name = Map.new(inv["components"], &{&1["name"], &1})
 
       assert %{"direct" => false, "via" => []} = by_name["req"]
       refute Enum.any?(inv["components"], & &1["direct"])
     end
 
-    test "nem OTP, nem Elixir, nem a própria lib entram como dependência", %{inventory: inv} do
+    test "neither OTP, Elixir nor the lib itself count as dependencies", %{inventory: inv} do
       names = Enum.map(inv["components"], & &1["name"])
 
       refute Enum.any?(
@@ -100,7 +100,7 @@ defmodule Skeleton.AppVision.CollectorTest do
              )
     end
 
-    test "é serializável em JSON e não carrega nada além de nomes e versões", %{inventory: inv} do
+    test "is JSON serialisable and carries nothing but names and versions", %{inventory: inv} do
       assert {:ok, json} = Jason.encode(inv)
       refute json =~ "token"
       refute json =~ "password"
@@ -130,21 +130,21 @@ defmodule Skeleton.AppVision.CollectorTest do
       end)
     end
 
-    # Mexe em variáveis de ambiente do processo: não pode rodar em paralelo com outros testes.
+    # Touches process environment variables: cannot run in parallel with other tests.
     @moduletag :git_sha
 
-    test "sem nada configurado, o inventário vai sem commit" do
+    test "with nothing configured, the inventory has no commit" do
       assert Collector.git_sha() == nil
       refute Map.has_key?(Collector.collect(:skeleton_app_vision), "git_sha")
     end
 
-    test "lê a variável do build e coloca no inventário" do
+    test "reads the build variable and puts it in the inventory" do
       System.put_env("GIT_SHA", " 0123abc ")
       assert Collector.git_sha() == "0123abc"
       assert Collector.collect(:skeleton_app_vision)["git_sha"] == "0123abc"
     end
 
-    test "a configuração vence a variável, e SKELETON_APP_VISION_GIT_SHA vence as demais" do
+    test "config beats the variable, and SKELETON_APP_VISION_GIT_SHA beats the others" do
       System.put_env("GITHUB_SHA", "aaaaaaa")
       System.put_env("SKELETON_APP_VISION_GIT_SHA", "bbbbbbb")
       assert Collector.git_sha() == "bbbbbbb"
@@ -153,7 +153,7 @@ defmodule Skeleton.AppVision.CollectorTest do
       assert Collector.git_sha() == "ccccccc"
     end
 
-    test "variável vazia é ignorada" do
+    test "an empty variable is ignored" do
       System.put_env("GIT_SHA", "  ")
       assert Collector.git_sha() == nil
     end

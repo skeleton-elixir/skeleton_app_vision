@@ -1,42 +1,43 @@
 defmodule App.Skills do
   @moduledoc """
-  Skills servidas pelo MCP (extensão `io.modelcontextprotocol/skills`).
+  Skills served over MCP (`io.modelcontextprotocol/skills` extension).
 
-  Cada skill é uma pasta em `priv/skills/<nome>/` com um `SKILL.md` (frontmatter YAML com `name` e
-  `description`) e arquivos de apoio (`references/*.md`). O servidor as anuncia em `skills/list` e
-  `skills/get`; o conteúdo de cada arquivo é lido por `resources/read` em `skill://<nome>/<arquivo>`.
+  Each skill is a folder in `priv/skills/<name>/` with a `SKILL.md` (YAML frontmatter with `name` and
+  `description`) and supporting files (`references/*.md`). The server announces them in `skills/list` and
+  `skills/get`; each file's content is read with `resources/read` at `skill://<name>/<file>`.
+  Translated copies (`*.pt-BR.md`) are documentation for people: they are neither listed nor served.
 
-  Tudo é lido do disco a cada chamada: editar um `.md` não exige recompilar.
+  Everything is read from disk on each call: editing a `.md` needs no recompile.
   """
   require Logger
 
   @name_format ~r/^[a-z0-9]+(-[a-z0-9]+)*$/
   @segment_format ~r/^[A-Za-z0-9][A-Za-z0-9_.-]*$/
-  # Limites por skill, da especificação da extensão.
+  # Per-skill limits, from the extension specification.
   @max_resources 512
   @max_bytes 16 * 1024 * 1024
   @ttl_ms :timer.minutes(5)
 
-  # `:skills_root` existe só para os testes apontarem para uma pasta temporária.
+  # `:skills_root` exists only so tests can point to a temporary folder.
   def root,
     do: Application.get_env(:app, :skills_root) || Application.app_dir(:app, "priv/skills")
 
-  @doc "Resultado de `skills/list`."
+  @doc "Result of `skills/list`."
   def list_result do
     %{"resultType" => "complete", "skills" => list()}
     |> Map.merge(cache_hints())
   end
 
-  @doc "Resultado de `skills/get` para uma entrada já resolvida."
+  @doc "Result of `skills/get` for an already resolved entry."
   def get_result(entry) do
     %{"resultType" => "complete", "skill" => entry}
     |> Map.merge(cache_hints())
   end
 
-  # Exige autenticação, então a resposta não deve ir para cache compartilhado.
+  # Requires authentication, so the response must not go to a shared cache.
   defp cache_hints, do: %{"ttlMs" => @ttl_ms, "cacheScope" => "private"}
 
-  @doc "Todas as skills válidas, em ordem de nome."
+  @doc "Every valid skill, ordered by name."
   def list do
     case File.ls(root()) do
       {:ok, dirs} -> dirs |> Enum.sort() |> Enum.flat_map(&load/1)
@@ -44,7 +45,7 @@ defmodule App.Skills do
     end
   end
 
-  @doc "Acha uma skill pela URI do `SKILL.md`."
+  @doc "Finds a skill by its `SKILL.md` URI."
   def get(uri) when is_binary(uri) do
     case Enum.find(list(), &(&1["uri"] == uri)) do
       nil -> :error
@@ -55,8 +56,8 @@ defmodule App.Skills do
   def get(_), do: :error
 
   @doc """
-  Lê um arquivo de uma skill. Só devolve arquivos que a própria skill lista: não há como sair da pasta
-  (`..`, caminhos absolutos e nomes estranhos são recusados).
+  Reads a file of a skill. Only returns files the skill itself lists: there is no way out of the folder
+  (`..`, absolute paths and odd names are refused).
   """
   def read(skill, relative_path) when is_binary(skill) and is_binary(relative_path) do
     with true <- Regex.match?(@name_format, skill),
@@ -73,7 +74,7 @@ defmodule App.Skills do
 
   def read(_, _), do: :error
 
-  # ── carga ───────────────────────────────────────────────────────────────
+  # ── loading ───────────────────────────────────────────────────────────────
 
   defp load(dir) do
     with true <- Regex.match?(@name_format, dir) and byte_size(dir) <= 64,
@@ -91,7 +92,7 @@ defmodule App.Skills do
       ]
     else
       reason ->
-        Logger.warning("[skills] ignorando #{inspect(dir)}: #{inspect(reason)}")
+        Logger.warning("[skills] ignoring #{inspect(dir)}: #{inspect(reason)}")
         []
     end
   end
@@ -113,6 +114,7 @@ defmodule App.Skills do
         |> Path.wildcard()
         |> Enum.filter(&File.regular?/1)
         |> Enum.map(&Path.relative_to(&1, base))
+        |> Enum.reject(&String.ends_with?(&1, ".pt-BR.md"))
         |> Enum.sort()
 
       {:ok, files}
@@ -143,8 +145,8 @@ defmodule App.Skills do
   # ── frontmatter ─────────────────────────────────────────────────────────
 
   @doc """
-  Lê o frontmatter YAML do `SKILL.md`. Suporta o que as skills usam: chaves simples (`chave: valor`) e
-  um nível de mapa aninhado por indentação (como `metadata:`). Não é um parser YAML completo.
+  Reads the YAML frontmatter of `SKILL.md`. Supports what the skills use: simple keys (`key: value`) and one
+  level of map nested by indentation (such as `metadata:`). It is not a full YAML parser.
   """
   def parse_frontmatter(text) do
     case Regex.run(~r/\A---\r?\n(.*?)\r?\n---\r?\n/s, text) do

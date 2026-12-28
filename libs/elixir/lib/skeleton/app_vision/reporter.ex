@@ -1,19 +1,19 @@
 defmodule Skeleton.AppVision.Reporter do
   @moduledoc """
-  Processo que envia o inventário ao subir e depois só um heartbeat. Se o servidor não
-  reconhece o fingerprint (`resend: true`), reenvia o inventário completo.
+  Process that sends the inventory on boot and afterwards only a heartbeat. If the server does not recognise
+  the fingerprint (`resend: true`), it sends the whole inventory again.
 
-  ## A regra: reportar nunca pode causar erro na aplicação
+  ## The rule: reporting must never cause an error in the application
 
-  O skeleton-app-vision fora do ar, lento ou respondendo lixo tem um único efeito permitido: **uma linha de
-  `Logger.error`** (que o Sentry e o AppSignal capturam) e nova tentativa depois. Para isso:
+  skeleton-app-vision being down, slow or answering garbage has a single allowed effect: **one `Logger.error`
+  line** (which Sentry and AppSignal capture) and a retry later. To that end:
 
-  - tudo roda neste processo, nunca no da aplicação, e nada é chamado de forma síncrona por ela;
-  - erro, `exit` e `throw` são capturados em cada passo (`rescue` e `catch`);
-  - o processo é `:temporary`: se, mesmo assim, ele morrer, o supervisor **não** tenta de novo (isso
-    poderia estourar a intensidade de reinícios e, num release, derrubar a VM). A lib só fica quieta;
-  - as requisições têm timeout curto, e a espera entre tentativas cresce (30s, 1min, 2min… até 15min);
-  - o erro é registrado na 1ª falha e depois a cada 10ª, para não inundar o rastreador.
+  - everything runs in this process, never in the application's, and the application calls nothing synchronously;
+  - errors, `exit` and `throw` are caught at every step (`rescue` and `catch`);
+  - the process is `:temporary`: if it dies anyway, the supervisor does **not** restart it (that could exceed
+    the restart intensity and, in a release, take the VM down). The lib just goes quiet;
+  - requests have a short timeout, and the wait between attempts grows (30s, 1min, 2min… up to 15min);
+  - the error is logged on the 1st failure and then every 10th, so the error tracker is not flooded.
   """
   use GenServer, restart: :temporary
   require Logger
@@ -21,13 +21,13 @@ defmodule Skeleton.AppVision.Reporter do
   alias Skeleton.AppVision.{Client, Collector, Config}
 
   @max_backoff :timer.minutes(15)
-  # Registra como erro a 1ª falha e depois a cada N-ésima; as demais só em debug.
+  # Logs the 1st failure as an error and then every Nth one; the others only at debug.
   @error_every 10
 
   def start_link(%Config{} = config),
     do: GenServer.start_link(__MODULE__, config, name: __MODULE__)
 
-  @doc "Reenvia o inventário agora (síncrono). Devolve `:ok` ou `{:error, motivo}`; nunca levanta."
+  @doc "Resends the inventory now (synchronous). Returns `:ok` or `{:error, reason}`; never raises."
   def report_now do
     GenServer.call(__MODULE__, :report_now, 30_000)
   catch
@@ -51,7 +51,7 @@ defmodule Skeleton.AppVision.Reporter do
     {:reply, result, state}
   end
 
-  # ── envio ───────────────────────────────────────────────────────────────
+  # ── sending ───────────────────────────────────────────────────────────────
 
   defp do_report(%{config: config} = state) do
     payload = Collector.collect(config.otp_app, config.environment)
@@ -61,7 +61,7 @@ defmodule Skeleton.AppVision.Reporter do
         recovered(state)
 
         Logger.info(
-          "[skeleton_app_vision] inventário enviado (#{body["status"]}, #{length(payload["components"])} componentes)"
+          "[skeleton_app_vision] inventory sent (#{body["status"]}, #{length(payload["components"])} components)"
         )
 
         schedule(:heartbeat, config.heartbeat_interval_ms)
@@ -82,7 +82,7 @@ defmodule Skeleton.AppVision.Reporter do
   defp heartbeat(%{config: config} = state) do
     case Client.heartbeat(config, state.fingerprint) do
       {:ok, _status, %{"resend" => true}} ->
-        Logger.info("[skeleton_app_vision] servidor pediu o inventário de novo")
+        Logger.info("[skeleton_app_vision] the server asked for the inventory again")
         state |> do_report() |> elem(1)
 
       {:ok, _status, _body} ->
@@ -99,9 +99,9 @@ defmodule Skeleton.AppVision.Reporter do
     kind, reason -> retry(state, :heartbeat, {kind, reason})
   end
 
-  # ── falha e recuperação ────────────────────────────────────────────────
+  # ── failure and recovery ────────────────────────────────────────────────
 
-  # Falhou: espera crescente, no máximo o intervalo do heartbeat. Registra e agenda.
+  # It failed: growing wait, at most the heartbeat interval. Logs and schedules.
   defp retry(%{config: config, failures: failures} = state, message, reason) do
     backoff = min(:timer.seconds(30) * Integer.pow(2, min(failures, 20)), @max_backoff)
     delay = min(backoff, max(config.heartbeat_interval_ms, config.initial_delay_ms))
@@ -113,10 +113,10 @@ defmodule Skeleton.AppVision.Reporter do
 
   defp log_failure(failures, reason, delay) do
     text =
-      "[skeleton_app_vision] não consegui falar com o servidor (#{inspect_reason(reason)}); nova tentativa em #{div(delay, 1000)}s"
+      "[skeleton_app_vision] could not reach the server (#{inspect_reason(reason)}); retrying in #{div(delay, 1000)}s"
 
     if rem(failures, @error_every) == 0 do
-      # Uma única linha de erro: é o que o Sentry/AppSignal capturam. Nada mais acontece.
+      # A single error line: that is what Sentry/AppSignal capture. Nothing else happens.
       Logger.error(text, skeleton_app_vision: :unreachable, failures: failures + 1)
     else
       Logger.debug(text)
@@ -125,9 +125,7 @@ defmodule Skeleton.AppVision.Reporter do
 
   defp recovered(%{failures: failures}) when failures > 0,
     do:
-      Logger.info(
-        "[skeleton_app_vision] voltou a falar com o servidor (depois de #{failures} falha(s))"
-      )
+      Logger.info("[skeleton_app_vision] reached the server again (after #{failures} failure(s))")
 
   defp recovered(_state), do: :ok
 

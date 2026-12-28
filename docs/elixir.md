@@ -1,8 +1,11 @@
-# Lib Elixir (`skeleton_app_vision`)
+[English](elixir.md) | [Português (Brasil)](elixir.pt-BR.md)
 
-Passo a passo completo, o que a lib envia e o que acontece se o skeleton-app-vision cair. Resumo em 3 passos no [README](../README.md).
+# Elixir lib (`skeleton_app_vision`)
 
-**1. Adicione a dependência** no `mix.exs` do app. O repositório é público:
+The full walkthrough, what the lib sends and what happens if skeleton-app-vision goes down. The 3-step summary
+is in the [README](../README.md).
+
+**1. Add the dependency** to your app's `mix.exs`. The repository is public:
 
 ```elixir
 defp deps do
@@ -16,60 +19,62 @@ end
 mix deps.get
 ```
 
-**2. Diga qual é o seu app** em `config/config.exs` (o nome do `app:` do seu `mix.exs`):
+**2. Say which app is yours** in `config/config.exs` (the `app:` name in your `mix.exs`):
 
 ```elixir
-config :skeleton_app_vision, otp_app: :nome_do_seu_app
+config :skeleton_app_vision, otp_app: :your_app_name
 ```
 
-O endereço do seu servidor vai em `SKELETON_APP_VISION_URL`, junto com o token:
+Your server's address goes in `SKELETON_APP_VISION_URL`, along with the token:
 
 ```
-SKELETON_APP_VISION_URL=https://vision.seu-dominio.com
+SKELETON_APP_VISION_URL=https://vision.your-domain.com
 SKELETON_APP_VISION_TOKEN=avt_...
 ```
 
-**4. Rode o app** com ele:
+**3. Run the app** with it:
 
 ```
 SKELETON_APP_VISION_URL=http://localhost:4000 SKELETON_APP_VISION_TOKEN=avt_... mix phx.server
 ```
 
-Cerca de 5 segundos depois de subir, aparece no log:
+About 5 seconds after boot, the log shows:
 
 ```
-[skeleton_app_vision] inventário enviado (new, 87 componentes)
+[skeleton_app_vision] inventory sent (new, 87 components)
 ```
 
-**5. Confira.** Em `https://SEU-ENDERECO/tokens`, sob o nome da aplicação surge uma etiqueta com o
-ambiente (`dev`, quando se roda com `mix`) e "agora há pouco".
+**4. Check.** At `https://YOUR-ADDRESS/tokens`, a label with the environment (`dev`, when running with `mix`)
+and "just now" appears under the application's name.
 
-**Em produção (Docker…):** coloque `SKELETON_APP_VISION_TOKEN` nas variáveis do serviço. O ambiente vira `production` sozinho, porque num release o `mix` não existe.
+**In production (Docker…):** put `SKELETON_APP_VISION_TOKEN` in the service's variables. The environment
+becomes `production` on its own, because a release has no `mix`.
 
-**O que a lib faz, e o que não faz:**
-- Envia o inventário **quando o app sobe** e, depois, um sinal de vida (heartbeat) a cada 15 minutos.
-  Versões não mudam enquanto o processo roda, por isso não há envio contínuo.
-- No Linux, envia também os pacotes instalados (lidos de `/var/lib/dpkg/status` ou `/lib/apk/db/installed`, sem
-  executar comandos) e a distribuição (`ID` e `VERSION_ID`), para o servidor cruzar com os avisos oficiais.
-- Envia **só nomes e versões**: dependências Hex (com o caminho que trouxe cada uma), Elixir, OTP, sistema
-  operacional e OpenSSL. Nunca código-fonte, variáveis de ambiente nem valores de configuração.
-- **Nunca derruba o app.** Se o servidor estiver fora do ar, ela registra um aviso e tenta de novo.
-- Sem `SKELETON_APP_VISION_TOKEN`, **fica inativa** e só registra o motivo. É seguro deixar a dependência
-  instalada em desenvolvimento.
+**What the lib does, and what it does not:**
+- Sends the inventory **when the app boots** and then a heartbeat every 15 minutes. Versions do not change
+  while the process runs, so there is no continuous sending.
+- On Linux, it also sends the installed packages (read from `/var/lib/dpkg/status` or `/lib/apk/db/installed`,
+  without running commands) and the distribution (`ID` and `VERSION_ID`), so the server can match them against
+  the official advisories.
+- Sends **only names and versions**: Hex dependencies (with the path that brought each one in), Elixir, OTP,
+  operating system and OpenSSL. Never source code, environment variables or configuration values.
+- **Never takes the app down.** If the server is down, it logs a warning and tries again.
+- Without `SKELETON_APP_VISION_TOKEN`, it **stays inactive** and only logs why. It is safe to leave the
+  dependency installed in development.
 
-## Se o skeleton-app-vision estiver fora do ar
+## If skeleton-app-vision is down
 
-**A sua aplicação não sofre nenhum efeito.** O único sinal é **uma linha de `Logger.error`** (que o Sentry
-e o AppSignal capturam), e mais nada:
+**Your application is not affected.** The only sign is **one `Logger.error` line** (which Sentry and AppSignal
+capture), and nothing else:
 
-- Tudo roda num processo próprio da lib. A aplicação nunca espera por ela, e o boot não é atrasado.
-- Erro, `exit` e `throw` dentro da lib são capturados. Se o processo da lib morrer, o supervisor **não**
-  tenta de novo (num release, reinícios em excesso poderiam derrubar a VM); a lib só fica quieta.
-- Servidor fora do ar, DNS inexistente, conexão que nunca responde ou resposta de proxy em HTML: tudo vira
-  uma falha com nova tentativa (30 s, 1 min, 2 min… até 15 min), com timeout curto.
-- Para não inundar o rastreador, o erro é registrado na **1ª falha e depois a cada 10ª**; as demais ficam
-  em nível `debug`. Quando o servidor volta, há uma linha `info` avisando.
+- Everything runs in the lib's own process. The application never waits for it, and boot is not delayed.
+- Errors, `exit` and `throw` inside the lib are caught. If the lib's process dies, the supervisor does **not**
+  restart it (in a release, too many restarts could take the VM down); the lib just goes quiet.
+- Server down, nonexistent DNS, a connection that never answers or an HTML proxy response: each becomes a
+  failure with a retry (30 s, 1 min, 2 min… up to 15 min), with a short timeout.
+- To avoid flooding the error tracker, the error is logged on the **1st failure and then every 10th**; the
+  others stay at `debug` level. When the server comes back, an `info` line says so.
 
-Isso é coberto por testes de falhas reais (porta fechada, servidor que aceita e não responde, resposta
-inválida, erros dentro da requisição) e foi medido numa aplicação de verdade: o app seguiu sem atraso
-perceptível enquanto o servidor estava fora.
+This is covered by tests of real failures (closed port, a server that accepts and never answers, invalid
+response, errors inside the request) and was measured on a real application: it carried on with no noticeable
+delay while the server was down.

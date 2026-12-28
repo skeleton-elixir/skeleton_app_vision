@@ -11,7 +11,7 @@ defmodule Skeleton.AppVision.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       description:
-        "Envia ao skeleton-app-vision o inventário (dependências, runtime, SO) quando a aplicação sobe."
+        "Sends the inventory (dependencies, runtime, OS) to skeleton-app-vision when the application boots."
     ]
   end
 

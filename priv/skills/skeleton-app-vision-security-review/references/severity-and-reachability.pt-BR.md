@@ -1,3 +1,5 @@
+[English](severity-and-reachability.md) | [Português (Brasil)](severity-and-reachability.pt-BR.md)
+
 # Severidade e alcançabilidade
 
 ## Severidade (`severity`)

@@ -13,7 +13,7 @@ const byName = (components) => new Map(components.map((c) => [c.name, c]));
 const idsOf = (components) => new Set(components.map((c) => `${c.name}@${c.version}`));
 
 for (const manager of MANAGERS) {
-  test(`${manager}: dependências diretas e versões fixas`, () => {
+  test(`${manager}: direct dependencies and pinned versions`, () => {
     const { components } = inventory(manager).payload;
     const direct = components.filter((c) => c.direct);
 
@@ -23,7 +23,7 @@ for (const manager of MANAGERS) {
     assert.ok(components.every((c) => c.ecosystem === "npm"));
   });
 
-  test(`${manager}: quem trouxe cada transitiva (via)`, () => {
+  test(`${manager}: who brought in each transitive one (via)`, () => {
     const c = byName(inventory(manager).payload.components);
 
     assert.deepEqual(c.get("follow-redirects").via, ["axios"]);
@@ -34,7 +34,7 @@ for (const manager of MANAGERS) {
     assert.deepEqual(c.get("axios").via, []);
   });
 
-  test(`${manager}: loaded é verdadeiro no que roda e falso só nas ferramentas de build (devDependencies)`, () => {
+  test(`${manager}: loaded is true for what runs and false only for build tools (devDependencies)`, () => {
     const c = byName(inventory(manager).payload.components);
 
     for (const name of ["axios", "react", "scheduler", "follow-redirects"]) assert.equal(c.get(name).loaded, true, name);
@@ -43,7 +43,7 @@ for (const manager of MANAGERS) {
     assert.deepEqual(c.get("is-number").via, ["is-odd"]);
   });
 
-  test(`${manager}: o payload tem o formato que o servidor espera`, () => {
+  test(`${manager}: the payload has the shape the server expects`, () => {
     const { payload } = inventory(manager);
 
     assert.equal(payload.environment, "test");
@@ -60,7 +60,7 @@ for (const manager of MANAGERS) {
   });
 }
 
-test("npm, pnpm 8, pnpm 9 e yarn 1 enxergam exatamente as mesmas dependências", () => {
+test("npm, pnpm 8, pnpm 9 and yarn 1 see exactly the same dependencies", () => {
   const reference = idsOf(inventory("npm").payload.components);
   assert.ok(reference.size >= 30);
   for (const manager of ["pnpm9", "pnpm8", "yarn1"]) {
@@ -68,19 +68,19 @@ test("npm, pnpm 8, pnpm 9 e yarn 1 enxergam exatamente as mesmas dependências",
   }
 });
 
-test("yarn 4: acha todas as entradas do registro que o lockfile tem (contagem independente)", () => {
+test("yarn 4: finds every registry entry the lockfile has (independent count)", () => {
   const text = readFileSync(join(fixtures, "yarn4/yarn.lock"), "utf8");
   const expected = new Set([...text.matchAll(/^ {2}resolution: "([^"]+)@npm:([^"]+)"/gm)].map((m) => `${m[1]}@${m[2]}`));
   assert.deepEqual([...idsOf(inventory("yarn4").payload.components)].sort(), [...expected].sort());
 });
 
-test("um lockfile que muda só nas versões transitivas não muda as diretas", () => {
+test("a lockfile that differs only in transitive versions does not change the direct ones", () => {
   const a = inventory("npm").payload.components.filter((c) => c.direct);
   const b = inventory("yarn4").payload.components.filter((c) => c.direct);
   assert.deepEqual(a.map((c) => `${c.name}@${c.version}`), b.map((c) => `${c.name}@${c.version}`));
 });
 
-// ── grafo sintético: casos que os fixtures não cobrem ──
+// ── synthetic graph: cases the fixtures do not cover ──
 
 const graphOf = (edges, roots = {}) => {
   const nodes = new Map();
@@ -94,7 +94,7 @@ const graphOf = (edges, roots = {}) => {
   return { nodes, resolveRoot: (name) => (nodes.has(`${name}@1.0.0`) ? `${name}@1.0.0` : undefined) };
 };
 
-test("caminho muito fundo é encurtado para o limite do servidor (começo e fim)", () => {
+test("a very deep path is shortened to the server limit (start and end)", () => {
   const names = Array.from({ length: 40 }, (_, i) => `p${i}`);
   const edges = names.slice(1).map((n, i) => [names[i], n]);
   const { components } = toComponents(graphOf(edges, { p0: 1 }), { dependencies: { p0: "1.0.0" } });
@@ -105,7 +105,7 @@ test("caminho muito fundo é encurtado para o limite do servidor (começo e fim)
   assert.equal(last.via.at(-1), "p38");
 });
 
-test("mais de 5.000 componentes: envia 5.000, as diretas primeiro, e avisa", () => {
+test("more than 5,000 components: sends 5,000, direct ones first, and warns", () => {
   const edges = Array.from({ length: 5100 }, (_, i) => ["root", `dep${i}`]);
   const { components, warnings } = toComponents(graphOf(edges, { root: 1 }), { dependencies: { root: "1.0.0" } });
 
@@ -114,7 +114,7 @@ test("mais de 5.000 componentes: envia 5.000, as diretas primeiro, e avisa", () 
   assert.ok(warnings.some((w) => w.includes("5000")));
 });
 
-test("duas versões do mesmo pacote são dois componentes", () => {
+test("two versions of the same package are two components", () => {
   const nodes = new Map([
     ["a@1.0.0", { name: "a", version: "1.0.0", deps: new Set(["x@1.0.0"]) }],
     ["b@1.0.0", { name: "b", version: "1.0.0", deps: new Set(["x@2.0.0"]) }],
@@ -127,7 +127,7 @@ test("duas versões do mesmo pacote são dois componentes", () => {
   assert.deepEqual(components.filter((c) => c.name === "x").map((c) => c.version).sort(), ["1.0.0", "2.0.0"]);
 });
 
-test("devDependency que também é transitiva de uma de produção: direta e loaded", () => {
+test("a devDependency that is also transitive of a production one: direct and loaded", () => {
   const { components } = toComponents(graphOf([["app", "semver"]], { app: 1, semver: 1 }), {
     dependencies: { app: "1.0.0" },
     devDependencies: { semver: "1.0.0" },
@@ -139,14 +139,14 @@ test("devDependency que também é transitiva de uma de produção: direta e loa
   assert.equal(semver.loaded, true);
 });
 
-test("dependência do package.json que não está no lockfile vira aviso, sem quebrar", () => {
-  const { components, warnings } = toComponents(graphOf([], { a: 1 }), { dependencies: { a: "1.0.0", fantasma: "^2.0.0" } });
+test("a package.json dependency missing from the lockfile becomes a warning, without breaking", () => {
+  const { components, warnings } = toComponents(graphOf([], { a: 1 }), { dependencies: { a: "1.0.0", ghost: "^2.0.0" } });
 
   assert.deepEqual(components.map((c) => c.name), ["a"]);
-  assert.ok(warnings.some((w) => w.includes("fantasma@^2.0.0")));
+  assert.ok(warnings.some((w) => w.includes("ghost@^2.0.0")));
 });
 
-test("o próprio skeleton-app-vision-report (instalado por git/arquivo) não gera aviso", () => {
+test("skeleton-app-vision-report itself (installed from git/file) raises no warning", () => {
   const { components, warnings } = toComponents(graphOf([], { a: 1 }), {
     dependencies: { a: "1.0.0" },
     devDependencies: { "skeleton-app-vision-report": "git+ssh://git@github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js" },
@@ -156,37 +156,37 @@ test("o próprio skeleton-app-vision-report (instalado por git/arquivo) não ger
   assert.deepEqual(warnings, []);
 });
 
-test("dependências por git/arquivo/workspace viram um aviso só, agrupado", () => {
+test("git/file/workspace dependencies become a single grouped warning", () => {
   const { warnings } = toComponents(graphOf([], { a: 1 }), {
-    dependencies: { a: "1.0.0", lib1: "github:user/repo", lib2: "file:../x", lib3: "workspace:*", lib4: "user/outro" },
+    dependencies: { a: "1.0.0", lib1: "github:user/repo", lib2: "file:../x", lib3: "workspace:*", lib4: "user/other" },
   });
 
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /4 dependência\(s\) fora do registro npm.*lib1, lib2, lib3, lib4/);
+  assert.match(warnings[0], /4 dependency\(ies\) outside the npm registry.*lib1, lib2, lib3, lib4/);
 });
 
-// ── formatos não suportados e entradas ruins ──
+// ── unsupported formats and bad input ──
 
-test("lockfiles antigos dão uma mensagem clara em vez de resultado errado", () => {
-  assert.throws(() => parseNpmLock(JSON.stringify({ lockfileVersion: 1, dependencies: {} })), /não suportado.*npm 7/);
-  assert.throws(() => parsePnpmLock("lockfileVersion: 5.4\npackages: {}\n"), /não suportado.*pnpm 8 ou 9/);
+test("old lockfiles give a clear message instead of a wrong result", () => {
+  assert.throws(() => parseNpmLock(JSON.stringify({ lockfileVersion: 1, dependencies: {} })), /not supported.*npm 7/);
+  assert.throws(() => parsePnpmLock("lockfileVersion: 5.4\npackages: {}\n"), /not supported.*pnpm 8 or 9/);
 });
 
-test("lockfile corrompido levanta erro (o CLI transforma em aviso)", () => {
+test("a corrupted lockfile throws (the CLI turns it into a warning)", () => {
   const dir = mkdtempSync(join(tmpdir(), "av-"));
   writeFileSync(join(dir, "package.json"), '{"dependencies":{"a":"1"}}');
-  writeFileSync(join(dir, "package-lock.json"), "{ isso não é json");
+  writeFileSync(join(dir, "package-lock.json"), "{ this is not json");
   assert.throws(() => buildInventory({ dir, environment: "test", nodeVersion: "20" }));
 });
 
-test("sem lockfile ou sem package.json: erro explicando o que fazer", () => {
+test("no lockfile or no package.json: an error explaining what to do", () => {
   const dir = mkdtempSync(join(tmpdir(), "av-"));
   assert.throws(() => buildInventory({ dir, environment: "test", nodeVersion: "20" }), /package\.json/);
   writeFileSync(join(dir, "package.json"), "{}");
-  assert.throws(() => buildInventory({ dir, environment: "test", nodeVersion: "20" }), /nenhum lockfile.*Rode a instalação/);
+  assert.throws(() => buildInventory({ dir, environment: "test", nodeVersion: "20" }), /no lockfile.*Run the install/);
 });
 
-test("com mais de um lockfile, a ordem é pnpm, yarn, npm", () => {
+test("with more than one lockfile, the order is pnpm, yarn, npm", () => {
   const dir = mkdtempSync(join(tmpdir(), "av-"));
   writeFileSync(join(dir, "package-lock.json"), "{}");
   assert.equal(findLockfile(dir)[0], "package-lock.json");
@@ -196,7 +196,7 @@ test("com mais de um lockfile, a ordem é pnpm, yarn, npm", () => {
   assert.equal(findLockfile(dir)[0], "pnpm-lock.yaml");
 });
 
-test("React Native e Expo entram no runtime", () => {
+test("React Native and Expo show up in the runtime", () => {
   const nodes = new Map([
     ["react-native@0.74.5", { name: "react-native", version: "0.74.5", deps: new Set() }],
     ["expo@51.0.28", { name: "expo", version: "51.0.28", deps: new Set() }],

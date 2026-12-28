@@ -1,10 +1,10 @@
 defmodule AppWeb.JsLibContractTest do
   @moduledoc """
-  Contrato com a lib JavaScript (`libs/js`, `skeleton-app-vision-report`): o JSON que ela gera de verdade (fixture
-  capturada de `skeleton-app-vision-report --dry-run`) precisa ser aceito pelo servidor. Se a lib ou o `Payload`
-  mudarem e deixarem de se entender, este teste quebra.
+  Contract with the JavaScript lib (`libs/js`, `skeleton-app-vision-report`): the JSON it really produces (fixture
+  captured from `skeleton-app-vision-report --dry-run`) must be accepted by the server. If the lib or `Payload`
+  change and stop understanding each other, this test breaks.
 
-  Para regenerar a fixture, na raiz do projeto:
+  To regenerate the fixture, at the project root:
 
       node libs/js/skeleton-app-vision-report.mjs libs/js/test/fixtures/npm --dry-run --env dev --node-version 20.17.0 \\
         > test/fixtures/js_lib_payload.json
@@ -17,8 +17,8 @@ defmodule AppWeb.JsLibContractTest do
 
   @payload "test/fixtures/js_lib_payload.json" |> File.read!() |> Jason.decode!()
 
-  test "o inventário real da lib JS é aceito e guardado fielmente", %{conn: conn} do
-    {project, token} = project_fixture(%{name: "meu-app-react", stack: "react"})
+  test "the JS lib's real inventory is accepted and stored faithfully", %{conn: conn} do
+    {project, token} = project_fixture(%{name: "my-react-app", stack: "react"})
 
     conn =
       conn
@@ -41,13 +41,13 @@ defmodule AppWeb.JsLibContractTest do
     follow = Enum.find(snapshot.components, &(&1.name == "follow-redirects"))
     assert %{direct: false, via: ["axios"], loaded: true} = follow
 
-    # ferramenta de build: existe, mas não estava no que roda
+    # build tool: present, but not part of what runs
     types = Enum.find(snapshot.components, &(&1.name == "undici-types"))
     assert %{direct: false, via: ["@types/node"], loaded: false} = types
   end
 
-  test "reenviar o mesmo inventário da lib JS não duplica", %{conn: conn} do
-    {_project, token} = project_fixture(%{name: "meu-app-react", stack: "react"})
+  test "resending the same JS lib inventory does not duplicate it", %{conn: conn} do
+    {_project, token} = project_fixture(%{name: "my-react-app", stack: "react"})
     authed = put_req_header(conn, "authorization", "Bearer " <> token)
 
     authed |> post(~p"/api/ingest", @payload) |> json_response(201)
@@ -56,12 +56,12 @@ defmodule AppWeb.JsLibContractTest do
              authed |> post(~p"/api/ingest", @payload) |> json_response(200)
   end
 
-  test "um app React e um Elixir com o mesmo nome de pacote não se misturam" do
-    {react, _} = project_fixture(%{name: "meu-app-react", stack: "react"})
+  test "a React app and an Elixir one with the same package name do not mix" do
+    {react, _} = project_fixture(%{name: "my-react-app", stack: "react"})
     {:ok, _} = Inventory.record_snapshot(react, @payload)
 
     assert [{project, component}] = Inventory.find_package("axios")
-    assert project.name == "meu-app-react"
+    assert project.name == "my-react-app"
     assert component.ecosystem == "npm"
   end
 end
