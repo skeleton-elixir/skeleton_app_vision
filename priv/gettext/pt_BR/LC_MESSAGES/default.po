@@ -113,3 +113,9 @@ msgstr "Ver mais %{count}"
 
 msgid "Show less"
 msgstr "Ver menos"
+
+msgid "No fixed version published for this release."
+msgstr "Sem versão corrigida publicada para esta série."
+
+msgid "See analysis"
+msgstr "Ver análise"

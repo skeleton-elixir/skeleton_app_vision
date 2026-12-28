@@ -743,15 +743,8 @@ defmodule AppWeb.InventoryLive do
                     <span class="font-mono text-[15px] font-semibold">{cve.advisory}</span>
                     <span class="text-sm text-v-muted">{cve.package}</span>
                   </div>
-                  <p class="mt-2 max-w-[56ch] text-base leading-snug">{cve.summary}</p>
-                  <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span class={[
-                      "rounded-md px-2 py-0.5 text-xs font-semibold",
-                      reach_chip(cve.reach)
-                    ]}>
-                      {reach_label(cve.reach)}
-                    </span>
-                    <span class="font-mono text-xs text-v-muted">{cve.evidence}</span>
+                  <p class="mt-2 line-clamp-2 text-[15px] leading-snug" title={cve.summary}>
+                    {cve.summary}
                   </p>
                   <p
                     :if={cve.origin == "propagated"}
@@ -763,12 +756,34 @@ defmodule AppWeb.InventoryLive do
                       do: "mesma versão",
                       else: "versão provavelmente afetada"}. Falta confirmar no código desta aplicação.
                   </p>
-                  <p class="mt-2 flex items-center gap-2 font-mono text-[13px]">
+                  <p :if={cve.fixed_in} class="mt-2 flex items-center gap-2 font-mono text-[13px]">
                     <span class="text-v-crit">{cve.installed}</span>
                     <.icon name="hero-arrow-right-mini" class="size-4 text-v-muted" />
                     <span class="font-semibold text-v-ok">{cve.fixed_in}</span>
                     <span class="font-sans text-xs text-v-muted">versão corrigida</span>
                   </p>
+                  <p :if={!cve.fixed_in} class="mt-2 font-mono text-[13px]">
+                    <span class="text-v-crit">{cve.installed}</span>
+                    <span class="ml-2 font-sans text-xs text-v-muted">
+                      {gettext("No fixed version published for this release.")}
+                    </span>
+                  </p>
+                  <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class={[
+                      "rounded-md px-2 py-0.5 text-xs font-semibold",
+                      reach_chip(cve.reach)
+                    ]}>
+                      {reach_label(cve.reach)}
+                    </span>
+                    <details class="min-w-0 basis-full text-sm">
+                      <summary class="cursor-pointer text-v-muted hover:text-v-ink">
+                        {gettext("See analysis")}
+                      </summary>
+                      <p class="mt-2 rounded-xl bg-v-sunk px-3 py-2 leading-relaxed">
+                        {cve.evidence}
+                      </p>
+                    </details>
+                  </div>
                 </li>
               </ul>
               <button

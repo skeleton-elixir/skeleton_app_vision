@@ -221,9 +221,13 @@ defmodule App.Advisories do
           range <- affected["ranges"] || [],
           entry <- get_in(range, ["database_specific", "extracted_events"]) || [],
           %{"fixed" => fixed} <- entry["range"] || [entry],
-          do: String.replace_prefix(fixed, "OTP-", "")
+          version = String.replace_prefix(fixed, "OTP-", ""),
+          # Some entries only name the commit, and a fix for another release series does not help.
+          Regex.match?(~r/^\d+(\.\d+)*$/, version),
+          major(version) == major(target.version),
+          do: version
 
-    nearest_fix(fixes, target.version)
+    List.first(fixes)
   end
 
   defp fixed_in(vuln, target) do
