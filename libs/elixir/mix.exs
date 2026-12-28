@@ -11,7 +11,11 @@ defmodule Skeleton.AppVision.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       description:
-        "Sends the inventory (dependencies, runtime, OS) to skeleton-app-vision when the application boots."
+        "Sends the inventory (dependencies, runtime, OS) to skeleton-app-vision when the application boots.",
+      package: [
+        licenses: ["MIT"],
+        links: %{"GitHub" => "https://github.com/skeleton-elixir/skeleton_app_vision"}
+      ]
     ]
   end
 

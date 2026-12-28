@@ -143,3 +143,7 @@ cd libs/js && node --test       # lib JavaScript
 
 A imagem é publicada em `ghcr.io/skeleton-elixir/skeleton_app_vision` pelo GitHub Actions a cada tag `v*` (ou manualmente).
 `priv/repo/demo_seed.exs` cria aplicações `demo-*` para ver o painel cheio.
+
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE).

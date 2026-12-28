@@ -10,5 +10,5 @@
   "files": ["skeleton-app-vision-report.mjs"],
   "engines": { "node": ">=18" },
   "scripts": { "test": "node --test" },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

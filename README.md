@@ -145,3 +145,7 @@ cd libs/js && node --test       # JavaScript lib
 
 GitHub Actions publishes the image to `ghcr.io/skeleton-elixir/skeleton_app_vision` on every `v*` tag (or manually).
 `priv/repo/demo_seed.exs` creates `demo-*` applications so you can see the panel filled.
+
+## License
+
+Released under the [MIT License](LICENSE).
