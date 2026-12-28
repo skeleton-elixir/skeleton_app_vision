@@ -156,14 +156,17 @@ defmodule AppWeb.InventoryLive do
 
   defp short_os(name) do
     name
-    |> String.replace(~r/\s*(GNU\/Linux|LTS)\s*/i, " ")
+    # "Alpine Linux v3.21" -> "Alpine": the version has its own line below.
+    |> String.replace(~r/\s+v?\d.*$/, "")
+    |> String.replace(~r/\s*(GNU\/Linux|Linux|LTS)\b/i, "")
     |> String.trim()
-    |> String.slice(0, 16)
+    |> short()
   end
 
   # largura (em unidades do viewBox) da etiqueta atrás do rótulo da estação
   defp label_w(st) do
-    max(String.length(st.label) * 7.4, String.length(st.version) * 6.7) + 12
+    # Capped below the column width (@col_w), so neighbours never touch.
+    min(max(String.length(st.label) * 7.4, String.length(st.version) * 6.7) + 12, @col_w - 10)
   end
 
   defp short(name) do
