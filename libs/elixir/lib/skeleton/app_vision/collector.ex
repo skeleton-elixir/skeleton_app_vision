@@ -128,20 +128,27 @@ defmodule Skeleton.AppVision.Collector do
     ]
   end
 
-  defp otp_version do
-    # releases trazem o arquivo OTP_VERSION com a versão completa (ex.: 27.1.2)
-    path =
-      Path.join([
-        to_string(:code.root_dir()),
-        "releases",
-        to_string(:erlang.system_info(:otp_release)),
-        "OTP_VERSION"
-      ])
+  # A release does not ship the OTP_VERSION file, so the full version is read while compiling,
+  # on the same OTP that the release copies.
+  @otp_version_file Path.join([
+                      to_string(:code.root_dir()),
+                      "releases",
+                      to_string(:erlang.system_info(:otp_release)),
+                      "OTP_VERSION"
+                    ])
+  @external_resource @otp_version_file
+  @otp_version (case File.read(@otp_version_file) do
+                  {:ok, version} -> String.trim(version)
+                  _ -> nil
+                end)
 
-    case File.read(path) do
-      {:ok, v} -> String.trim(v)
-      _ -> to_string(:erlang.system_info(:otp_release))
-    end
+  defp otp_version do
+    major = to_string(:erlang.system_info(:otp_release))
+
+    # A stale build from another major must not be reported.
+    if @otp_version && hd(String.split(@otp_version, ".")) == major,
+      do: @otp_version,
+      else: major
   end
 
   defp os do

@@ -66,6 +66,12 @@ defmodule Skeleton.AppVision.CollectorTest do
 
       assert version == System.version()
       assert Enum.any?(inv["runtime"], &(&1["name"] == "Erlang/OTP"))
+
+      root = to_string(:code.root_dir())
+      major = to_string(:erlang.system_info(:otp_release))
+      full = File.read!(Path.join([root, "releases", major, "OTP_VERSION"])) |> String.trim()
+
+      assert Enum.find(inv["runtime"], &(&1["name"] == "Erlang/OTP"))["version"] == full
     end
 
     test "dependências Hex vêm com direta/transitiva e caminho", %{inventory: inv} do
