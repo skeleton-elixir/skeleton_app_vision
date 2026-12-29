@@ -21,7 +21,7 @@ docker compose up
 **3. Add the lib to your app** (`mix.exs` and `config/config.exs`):
 
 ```elixir
-{:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"}
+{:skeleton_app_vision, "~> 0.1"}
 ```
 
 ```elixir
@@ -96,7 +96,7 @@ Elixir ([details](docs/elixir.md)):
 
 ```elixir
 # mix.exs
-{:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"}
+{:skeleton_app_vision, "~> 0.1"}
 
 # config/config.exs
 config :skeleton_app_vision, otp_app: :your_app_name

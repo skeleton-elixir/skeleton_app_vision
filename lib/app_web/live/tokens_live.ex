@@ -168,8 +168,7 @@ defmodule AppWeb.TokensLive do
   defp snippets(%{kind: :source, token: token}) do
     [
       {gettext("App variable (any environment)"), env_snippet(token)},
-      {"mix.exs",
-       ~s({:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"})},
+      {"mix.exs", ~s({:skeleton_app_vision, "~> 0.1"})},
       {"config/config.exs", "config :skeleton_app_vision, otp_app: :your_app_name"}
     ]
   end

@@ -4,12 +4,12 @@
 
 Passo a passo completo, o que a lib envia e o que acontece se o skeleton-app-vision cair. Resumo em 3 passos no [README](../README.pt-BR.md).
 
-**1. Adicione a dependência** no `mix.exs` do app. O repositório é público:
+**1. Adicione a dependência** no `mix.exs` do app. O pacote está no [Hex](https://hex.pm/packages/skeleton_app_vision):
 
 ```elixir
 defp deps do
   [
-    {:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"}
+    {:skeleton_app_vision, "~> 0.1"}
   ]
 end
 ```
@@ -34,7 +34,7 @@ SKELETON_APP_VISION_TOKEN=avt_...
 **3. Rode o app** com ele:
 
 ```
-SKELETON_APP_VISION_URL=http://localhost:4000 SKELETON_APP_VISION_TOKEN=avt_... mix phx.server
+SKELETON_APP_VISION_URL=http://localhost:4500 SKELETON_APP_VISION_TOKEN=avt_... mix phx.server
 ```
 
 Cerca de 5 segundos depois de subir, aparece no log:
