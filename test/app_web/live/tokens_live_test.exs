@@ -56,7 +56,7 @@ defmodule AppWeb.TokensLiveTest do
       html = render(view)
 
       assert html =~ "SKELETON_APP_VISION_TOKEN=" <> token
-      assert html =~ "sparse: &quot;libs/elixir&quot;"
+      assert html =~ "{:skeleton_app_vision, &quot;~&gt; 0.1&quot;}"
       assert html =~ "otp_app"
     end
 
