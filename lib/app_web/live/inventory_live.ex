@@ -742,11 +742,10 @@ defmodule AppWeb.InventoryLive do
                   <p class="text-xs opacity-60">{f.agent}</p>
                   <p class="mt-1 text-xl font-semibold leading-snug">{f.title}</p>
                   <p
+                    phx-no-format
                     class="mt-2 line-clamp-4 whitespace-pre-wrap text-[15px] leading-relaxed opacity-80"
                     title={f.detail}
-                  >
-                    {f.detail}
-                  </p>
+                  >{f.detail}</p>
                   <p
                     :if={f.command}
                     class="v-scroll mt-3 overflow-x-auto rounded-xl bg-white/10 px-3 py-2 font-mono text-xs"

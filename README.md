@@ -2,150 +2,140 @@
 
 # skeleton-app-vision
 
-Shows which dependencies, versions, operating system and runtime each of your company's applications (Elixir,
-React, React Native) is running, and lets an AI research vulnerabilities and record what it finds.
-You run your own server (there is a `Dockerfile` at the root).
+See what every application is running, what is vulnerable, and let your AI fix it.
+
+Works with Elixir, React and React Native. Self-hosted (`Dockerfile` included).
+
+![Map of applications and their vulnerabilities](docs/images/map.en.png)
 
 ```
-your application ──(lib)──▶ skeleton-app-vision ◀──(MCP)── AI (Claude, GPT…)
-   sends the inventory        stores and shows      queries and records findings
+your application ──(lib)──▶ skeleton-app-vision ◀──(MCP)── your AI ──▶ your code
+   sends the inventory        finds what is vulnerable       reads the findings, fixes the project
 ```
 
-## Getting started in 3 steps
+## Your AI fixes what was found
 
-**1. Register the application.** In the panel, open **Tokens**, type the name, choose the stack and click
-**Create and generate token**. Copy the token (`avt_…`): it is shown **only once**. One token serves every
-environment (dev, staging, production). You can also give the **repository link** (only the link:
-skeleton-app-vision stores no GitHub password or token); it helps the AI find the right code.
+Connect an AI (Claude Code, Cursor...) to **skeleton-app-vision** and open it **inside your project**. It now has
+both sides: the list of problems and the code. Ask:
 
-**2. Install the lib in the application**, pointing `SKELETON_APP_VISION_URL` at your server.
+```
+Look at the app-vision findings for this project and fix all of them. Update the dependencies, run the tests
+and record what you did.
+```
 
-<details>
-<summary><strong>Elixir</strong></summary>
+It can go through every finding: check whether your code reaches the flaw, update the package, run the tests
+and record the analysis. What has no published fix yet, or lives in the server image, it reports to you.
+
+A finding turns **resolved** on its own, when you deploy the fixed version. The AI changes the project only when
+you ask, and never runs anything on your servers.
+
+## What you see
+
+**Each application:** system, runtime, packages, the AI's report and every vulnerability.
+
+![Application with the agent report and vulnerabilities](docs/images/application.en.png)
+
+**Each finding:** the fixed version and the commands to get there. Exports to PDF.
+
+![Findings with the commands to fix them](docs/images/findings.en.png)
+
+## Install
+
+**1. Create a token.** In the panel: **Tokens** → name and stack → **Create and generate token**. Copy it
+(`avt_…`), it is shown once. One token serves all environments.
+
+**2. Add the lib** to your application.
+
+Elixir ([details](docs/elixir.md)):
 
 ```elixir
 # mix.exs
 {:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"}
-```
 
-```elixir
-# config/config.exs  (your app's name)
+# config/config.exs
 config :skeleton_app_vision, otp_app: :your_app_name
 ```
 
 ```
 SKELETON_APP_VISION_URL=https://vision.your-domain.com
-SKELETON_APP_VISION_TOKEN=avt_...   # environment variable (production: in the service's variables)
+SKELETON_APP_VISION_TOKEN=avt_...
 ```
 
-Details, Docker and what the lib does: [docs/elixir.md](docs/elixir.md).
-</details>
-
-<details>
-<summary><strong>React / React Native</strong> (runs at build time, never inside the app)</summary>
+React / React Native ([details](docs/javascript.md)), in CI, with the same two variables:
 
 ```
 pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js"
-```
-
-In CI, after installing the dependencies, with `SKELETON_APP_VISION_URL` and `SKELETON_APP_VISION_TOKEN` (secret) set in CI:
-
-```
 pnpm exec skeleton-app-vision-report --env production
 ```
 
-With npm or yarn, copy [`libs/js/skeleton-app-vision-report.mjs`](libs/js/skeleton-app-vision-report.mjs) into your repository.
-Details, GitHub Actions, Docker and options: [docs/javascript.md](docs/javascript.md).
-</details>
+It runs at build time, never inside the app. With npm or yarn, copy
+[the script](libs/js/skeleton-app-vision-report.mjs) into your repository.
 
-**3. Check.** Start the application (Elixir) or run CI (React). Within a few seconds the environment shows up
-under the application in **Tokens**, and the application joins the map on the home page.
+**3. Deploy.** The application shows up on the map. If skeleton-app-vision is down, your application and your
+build keep working.
 
-> **skeleton-app-vision being down never breaks your application.** The lib only writes one error line to the
-> log (which Sentry/AppSignal capture) and moves on. In React, the build keeps passing.
+## Connect the AI
 
-## Connecting an AI
-
-In **Tokens → AI access**, create an access (`avm_…`), choose **Read and write** or **Read only** and copy the
-configuration example for Claude Code, Cursor or Claude Desktop. The MCP address is
-`https://YOUR-ADDRESS/mcp`. The AI queries the inventory and records findings; a finding applies to every
-application with the same package. More in [docs/ai-and-alerts.md](docs/ai-and-alerts.md).
-
-## Connecting an AI through the browser (OAuth)
-
-No token to copy: add the address and authorise on the screen that opens in the browser (it asks for the
-panel password).
+In the browser, with no token to copy:
 
 ```
 claude mcp add --transport http app-vision https://YOUR-ADDRESS/mcp
-# then, inside Claude Code: /mcp → app-vision → Authenticate
+# inside Claude Code: /mcp → app-vision → Authenticate
 ```
 
-The access can **write** solutions and findings (untick the box for read only), appears in **Tokens** as
-`Client name (OAuth)` and is revoked there. The token lasts 1 h and renews itself for up to 30 days without
-use. The manual token (`avm_…`) keeps working.
+Or with a token: **Tokens → AI access** creates an `avm_…` access, **read and write** or **read only**, and
+shows the configuration for Claude Code, Cursor and Claude Desktop.
 
-## How to fix
+To fill the panel report for a project, run `/mcp__app-vision__fill_report` in Claude Code.
 
-Every open finding shows, on the **Findings** screen and over MCP (`how_to_fix`), the commands that fix it. A
-person runs them: app-vision executes nothing on your applications. For an AI that only queries, create the
-access as **Read only**. Today every AI access sees every application (per-project control is planned for V2).
+Every AI access sees every application. Per-project access is planned for V2.
+More: [docs/ai-and-alerts.md](docs/ai-and-alerts.md).
 
-## Automatic vulnerability matching (no AI)
+## Vulnerability matching (no AI needed)
 
-On every new inventory, and every 12 hours, the server matches the reported versions against
-[OSV.dev](https://osv.dev), the public database that gathers advisories from the Erlang Ecosystem Foundation
-(Hex), GitHub (npm), Debian, Ubuntu and Alpine. Each match becomes an "Official advisory (osv.dev)" finding and
-triggers the same alerts.
+On every new inventory, and every 12 hours, versions are matched against [OSV.dev](https://osv.dev).
 
-- **Elixir**: Hex dependencies, Erlang/OTP and the Linux packages (dpkg/apk) the application runs on.
-- **React / React Native**: npm dependencies.
-- **Linux packages** only become findings when a fix is already published (updating the image solves it).
-- **Not covered**: the kernel, other distributions (Red Hat, Amazon Linux...) and packages installed outside the
-  package manager. When there is a "fix published" finding, a person or the AI confirms whether it is exploitable.
-- **Privacy**: only ecosystem, name and version are sent to OSV. Private package names are sent too: use
-  `ignore` to hold them back.
+- **Covers:** Hex and npm packages, Erlang/OTP, and Debian, Ubuntu and Alpine packages (only when a fix is published).
+- **Does not cover:** the kernel, other distributions, and software installed outside the package manager.
+- **Sent to OSV:** ecosystem, name and version, private package names included. Use `ignore` to hold them back.
 
 ```elixir
 # config/runtime.exs of the server
 config :app, :advisories, enabled: true, include_unfixed: false, ignore: ["my_internal_package"]
 ```
 
-## Language
+## Pages
 
-The panel and the texts generated by the server are in English by default. For Brazilian Portuguese, set the
-`APP_LOCALE=pt_BR` environment variable on the server. The MCP texts and the skill are in English; the AI is
-instructed to reply in the user's language. The libs (Elixir and JavaScript) log in English.
-
-## Day to day
-
-| Where | What for |
+| Page | For |
 |---|---|
-| **Map** (`/`) | one line per application and environment, with its open findings |
-| **Findings** (`/findings`) | every finding; reopen a dismissed one |
-| **Tokens** (`/tokens`) | applications, AI accesses, muting alerts per environment |
-| **Gear** (`/settings`) | alerts to Slack, Discord or n8n |
-| `/up` | health, for the uptime monitor (no login) |
+| **Map** (`/`) | applications and their open findings |
+| **Findings** (`/findings`) | every finding, PDF export |
+| **History** (`/history`) | what changed between deploys |
+| **Tokens** (`/tokens`) | applications, AI accesses, muting alerts |
+| **Settings** (`/settings`) | alerts to Slack, Discord or n8n |
+| `/up` | health check, no login |
 
-## More
+The panel is in English. Set `APP_LOCALE=pt_BR` for Brazilian Portuguese.
 
-- [docs/elixir.md](docs/elixir.md): the Elixir lib in detail
-- [docs/javascript.md](docs/javascript.md): `skeleton-app-vision-report` (React and React Native)
-- [docs/reference.md](docs/reference.md): API for other stacks, environment variables, common problems
-- [docs/ai-and-alerts.md](docs/ai-and-alerts.md): MCP, findings, alerts, limits
+## Docs
+
+- [Elixir lib](docs/elixir.md)
+- [JavaScript lib](docs/javascript.md)
+- [Reference](docs/reference.md): API for other stacks, environment variables, common problems
+- [AI and alerts](docs/ai-and-alerts.md)
 
 ## Development
 
 ```
-mix setup && mix phx.server     # http://localhost:4000 (SQLite, no database to install)
-mix precommit                   # compiles without warnings, formats and runs the tests
-cd libs/elixir && mix test      # Elixir lib
-cd libs/js && node --test       # JavaScript lib
+mix setup && mix phx.server               # http://localhost:4000, SQLite
+mix run priv/repo/demo_seed.exs           # demo applications
+mix precommit                             # compile, format, test
+cd libs/elixir && mix test                # Elixir lib
+cd libs/js && node --test                 # JavaScript lib
 ```
 
-GitHub Actions publishes the image to `ghcr.io/skeleton-elixir/skeleton_app_vision` on every `v*` tag (or manually).
-`priv/repo/demo_seed.exs` creates `demo-*` applications so you can see the panel filled.
+Every `v*` tag publishes the image to `ghcr.io/skeleton-elixir/skeleton_app_vision`.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE)
