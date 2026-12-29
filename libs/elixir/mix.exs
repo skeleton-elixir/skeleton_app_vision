@@ -2,6 +2,7 @@ defmodule Skeleton.AppVision.MixProject do
   use Mix.Project
 
   @version "0.1.0"
+  @source_url "https://github.com/skeleton-elixir/skeleton_app_vision"
 
   def project do
     [
@@ -12,10 +13,25 @@ defmodule Skeleton.AppVision.MixProject do
       deps: deps(),
       description:
         "Sends the inventory (dependencies, runtime, OS) to skeleton-app-vision when the application boots.",
-      package: [
-        licenses: ["MIT"],
-        links: %{"GitHub" => "https://github.com/skeleton-elixir/skeleton_app_vision"}
-      ]
+      package: package(),
+      docs: docs(),
+      source_url: @source_url
+    ]
+  end
+
+  defp package do
+    [
+      licenses: ["MIT"],
+      links: %{"GitHub" => @source_url},
+      files: ~w(lib mix.exs .formatter.exs LICENSE README.md README.pt-BR.md CHANGELOG.md
+                CHANGELOG.pt-BR.md)
+    ]
+  end
+
+  defp docs do
+    [
+      main: "readme",
+      extras: ["README.md", "README.pt-BR.md", "CHANGELOG.md", "CHANGELOG.pt-BR.md", "LICENSE"]
     ]
   end
 
@@ -27,7 +43,8 @@ defmodule Skeleton.AppVision.MixProject do
     [
       {:req, "~> 0.5"},
       {:jason, "~> 1.4"},
-      {:plug, "~> 1.0", only: :test}
+      {:plug, "~> 1.0", only: :test},
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
     ]
   end
 end

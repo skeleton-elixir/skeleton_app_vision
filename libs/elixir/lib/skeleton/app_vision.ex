@@ -5,7 +5,7 @@ defmodule Skeleton.AppVision do
 
   ## Installation
 
-      {:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir", tag: "v0.1.0"}
+      {:skeleton_app_vision, "~> 0.1"}
 
   ## Configuration
 
