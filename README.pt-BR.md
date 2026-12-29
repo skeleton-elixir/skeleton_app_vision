@@ -6,6 +6,52 @@ Veja o que cada aplicação está rodando, o que está vulnerável, e deixe a su
 
 Funciona com Elixir, React e React Native. Você roda o próprio servidor (`Dockerfile` incluído).
 
+## Início rápido
+
+**1. Suba o painel**
+
+```
+git clone https://github.com/skeleton-elixir/skeleton_app_vision.git
+cd skeleton_app_vision
+docker compose up
+```
+
+**2. Crie um token.** Abra http://localhost:4500 (`admin` / `admin`) → **Tokens** → nome → **Criar e gerar token** → copie.
+
+**3. Adicione a lib no seu app** (`mix.exs` e `config/config.exs`):
+
+```elixir
+{:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"}
+```
+
+```elixir
+config :skeleton_app_vision, otp_app: :nome_do_seu_app
+```
+
+**4. Inicie o seu app**
+
+```
+export SKELETON_APP_VISION_URL=http://localhost:4500
+export SKELETON_APP_VISION_TOKEN=avt_seu_token
+mix deps.get && mix phx.server
+```
+
+Em alguns segundos ele aparece no mapa. React ou React Native? Use [isto](#instalação) no lugar dos passos 3 e 4.
+
+**5. Deixe a IA corrigir**
+
+```
+claude mcp add --transport http app-vision http://localhost:4500/mcp
+```
+
+Abra o Claude Code no seu projeto, rode `/mcp` → **app-vision** → **Authenticate** e peça:
+
+```
+Veja os achados do app-vision para este projeto e resolva todos.
+```
+
+> Os valores padrão são só para a sua máquina: o painel escuta apenas em localhost. Num servidor, defina o seu `PANEL_PASSWORD` e `SECRET_KEY_BASE`, use HTTPS e mude o [docker-compose.yml](docker-compose.yml) como preferir. A imagem está no [Dockerfile](Dockerfile).
+
 ![Mapa das aplicações e suas vulnerabilidades](docs/images/map.pt-BR.png)
 
 ```

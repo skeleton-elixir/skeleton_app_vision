@@ -6,6 +6,52 @@ See what every application is running, what is vulnerable, and let your AI fix i
 
 Works with Elixir, React and React Native. Self-hosted (`Dockerfile` included).
 
+## Quick start
+
+**1. Start the panel**
+
+```
+git clone https://github.com/skeleton-elixir/skeleton_app_vision.git
+cd skeleton_app_vision
+docker compose up
+```
+
+**2. Create a token.** Open http://localhost:4500 (`admin` / `admin`) → **Tokens** → name → **Create and generate token** → copy it.
+
+**3. Add the lib to your app** (`mix.exs` and `config/config.exs`):
+
+```elixir
+{:skeleton_app_vision, github: "skeleton-elixir/skeleton_app_vision", sparse: "libs/elixir"}
+```
+
+```elixir
+config :skeleton_app_vision, otp_app: :your_app_name
+```
+
+**4. Start your app**
+
+```
+export SKELETON_APP_VISION_URL=http://localhost:4500
+export SKELETON_APP_VISION_TOKEN=avt_your_token
+mix deps.get && mix phx.server
+```
+
+In a few seconds it shows up on the map. React or React Native? Use [this instead](#install) of steps 3 and 4.
+
+**5. Let the AI fix it**
+
+```
+claude mcp add --transport http app-vision http://localhost:4500/mcp
+```
+
+Open Claude Code in your project, run `/mcp` → **app-vision** → **Authenticate**, and ask:
+
+```
+Look at the app-vision findings for this project and fix all of them.
+```
+
+> The defaults are for your machine only: the panel listens on localhost. On a server, set your own `PANEL_PASSWORD` and `SECRET_KEY_BASE`, use HTTPS, and change [docker-compose.yml](docker-compose.yml) as you like. The image is in the [Dockerfile](Dockerfile).
+
 ![Map of applications and their vulnerabilities](docs/images/map.en.png)
 
 ```

@@ -1,0 +1,22 @@
+# Quick start on your own machine: `docker compose up`, then http://localhost:4500 (admin / admin).
+# It only listens on localhost. Before exposing it, set a real password and secret and put HTTPS in front.
+services:
+  app-vision:
+    build: .
+    ports:
+      - "127.0.0.1:4500:4000"
+    environment:
+      PHX_HOST: localhost
+      PHX_PORT: "4500"
+      PHX_SCHEME: http
+      PANEL_USER: ${PANEL_USER:-admin}
+      PANEL_PASSWORD: ${PANEL_PASSWORD:-admin}
+      # Generate yours with: openssl rand -base64 48
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-quickstart-only-change-me-before-exposing-this-server-0123456789}
+      APP_LOCALE: ${APP_LOCALE:-en}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  data:
