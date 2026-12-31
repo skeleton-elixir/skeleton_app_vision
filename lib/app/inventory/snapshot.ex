@@ -17,6 +17,10 @@ defmodule App.Inventory.Snapshot do
     field :os, :map, default: %{}
     field :runtime, {:array, :map}, default: []
     field :git_sha, :string
+    # What was open while this version was running; `nil` = not recorded.
+    field :vulnerabilities, {:array, :map}
+    # Last successful match against the advisories; `nil` = never checked.
+    field :checked_at, :utc_datetime
 
     belongs_to :project, App.Inventory.Project
     has_many :components, App.Inventory.Component

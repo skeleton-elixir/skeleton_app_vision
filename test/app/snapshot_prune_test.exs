@@ -3,8 +3,8 @@ defmodule App.SnapshotPruneTest do
 
   import App.InventoryFixtures
 
-  alias App.{Inventory, Repo, Settings}
-  alias App.Inventory.{Change, Component, History, Snapshot}
+  alias App.{Findings, Inventory, Repo, Settings}
+  alias App.Inventory.{Component, History, Snapshot}
 
   defp payload(version) do
     valid_payload(%{
@@ -14,12 +14,6 @@ defmodule App.SnapshotPruneTest do
 
   defp report(project, version) do
     {:ok, _} = Inventory.record_snapshot(Inventory.get_project!(project.id), payload(version))
-  end
-
-  # Moves the history into the past, as if it had happened `days` ago.
-  defp age(days) do
-    at = DateTime.utc_now() |> DateTime.add(-days, :day) |> DateTime.truncate(:second)
-    Repo.update_all(Change, set: [changed_at: at])
   end
 
   defp versions(project) do
@@ -60,22 +54,63 @@ defmodule App.SnapshotPruneTest do
     assert length(History.list(project.id)) == 1
   end
 
-  test "expires after one month by default", %{project: project} do
-    for v <- ~w(1.0.0 1.0.1), do: report(project, v)
-    age(31)
-    report(project, "1.0.2")
+  test "keeps the last 10 versions by default", %{project: project} do
+    for patch <- 10..22, do: report(project, "1.0.#{patch}")
 
-    # 1.0.1 stays: it is how things were before the change made today.
-    assert versions(project) == ~w(1.0.1 1.0.2)
-    assert length(History.list(project.id)) == 1
+    assert versions(project) == Enum.map(13..22, &"1.0.#{&1}")
+    assert [%{current?: true} | _] = list = History.list(project.id)
+    assert length(list) == 10
+    assert List.last(list).diff == nil
   end
 
-  test "the period can be configured", %{project: project} do
-    Settings.put("history_days", 90)
-    for v <- ~w(1.0.0 1.0.1), do: report(project, v)
-    age(60)
-    report(project, "1.0.2")
+  test "the number of versions can be configured", %{project: project} do
+    Settings.put("history_versions", 2)
+    for v <- ~w(1.0.0 1.0.1 1.0.2), do: report(project, v)
 
-    assert versions(project) == ~w(1.0.0 1.0.1 1.0.2)
+    assert versions(project) == ~w(1.0.1 1.0.2)
+  end
+
+  test "an old version can be deleted, the current one cannot", %{project: project} do
+    for v <- ~w(1.0.0 1.0.1 1.0.2), do: report(project, v)
+    [current, middle, _] = History.list(project.id)
+
+    assert History.delete(project.id, current.id) == {:error, :current}
+    assert History.delete(project.id, Ecto.UUID.generate()) == {:error, :not_found}
+    assert History.delete(project.id, middle.id) == :ok
+
+    assert versions(project) == ~w(1.0.0 1.0.2)
+
+    assert [%{diff: %{changed: [{{"hex", "plug"}, "1.0.0", "1.0.2"}]}}, _] =
+             History.list(project.id)
+  end
+
+  test "each version keeps the vulnerabilities it had", %{project: project} do
+    report(project, "1.0.0")
+
+    {:ok, _} =
+      Findings.submit(Inventory.get_project!(project.id), "agent", [
+        %{
+          package: "plug",
+          ecosystem: "hex",
+          installed_version: "1.0.0",
+          fixed_in: "1.0.1",
+          advisory_id: "CVE-2026-1",
+          severity: "high",
+          title: "Header injection"
+        }
+      ])
+
+    report(project, "1.0.1")
+    Findings.reconcile(Inventory.get_project!(project.id))
+
+    assert [new, old] = History.list(project.id)
+    assert [%{"advisory_id" => "CVE-2026-1", "version" => "1.0.0"}] = old.vulnerabilities
+    # The new one was never checked against the advisories: nothing can be claimed.
+    assert new.vulnerabilities == nil
+    assert new.gone == []
+
+    Repo.update_all(Snapshot, set: [checked_at: DateTime.utc_now() |> DateTime.truncate(:second)])
+
+    assert [%{vulnerabilities: [], gone: [%{"package" => "plug"}]}, _] = History.list(project.id)
   end
 end

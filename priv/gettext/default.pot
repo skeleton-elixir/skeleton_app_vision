@@ -17,7 +17,7 @@ msgid "%Y-%m-%d %H:%M"
 msgstr ""
 
 #: lib/app_web/controllers/report_html.ex:43
-#: lib/app_web/live/history_live.ex:48
+#: lib/app_web/live/history_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "%Y-%m-%d %H:%M UTC"
 msgstr ""
@@ -37,7 +37,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/app/inventory/overview.ex:267
-#: lib/app_web/live/tokens_live.ex:239
+#: lib/app_web/live/tokens_live.ex:238
 #, elixir-autogen, elixir-format
 msgid "%{count} day ago"
 msgid_plural "%{count} days ago"
@@ -50,7 +50,7 @@ msgid "%{count} h"
 msgstr ""
 
 #: lib/app/inventory/overview.ex:266
-#: lib/app_web/live/tokens_live.ex:238
+#: lib/app_web/live/tokens_live.ex:237
 #, elixir-autogen, elixir-format
 msgid "%{count} h ago"
 msgstr ""
@@ -61,7 +61,7 @@ msgid "%{count} min"
 msgstr ""
 
 #: lib/app/inventory/overview.ex:265
-#: lib/app_web/live/tokens_live.ex:237
+#: lib/app_web/live/tokens_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "%{count} min ago"
 msgstr ""
@@ -95,7 +95,7 @@ msgstr ""
 msgid "%{field} is too long"
 msgstr ""
 
-#: lib/app/advisories.ex:194
+#: lib/app/advisories.ex:204
 #, elixir-autogen, elixir-format
 msgid "%{id} in %{package}"
 msgstr ""
@@ -110,12 +110,12 @@ msgstr ""
 msgid "%{name} comes from `%{direct}`. Use only the line of the project's package manager;"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:318
+#: lib/app_web/live/settings_live.ex:321
 #, elixir-autogen, elixir-format
 msgid "(POST method) and copy the"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:205
+#: lib/app_web/live/settings_live.ex:208
 #, elixir-autogen, elixir-format
 msgid "(comes from the stack's NOTIFY_WEBHOOK_URL variable)"
 msgstr ""
@@ -135,17 +135,17 @@ msgstr ""
 msgid ": also update `%{direct}` (mix deps.update %{direct}), which brings in %{name}."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:561
+#: lib/app_web/live/tokens_live.ex:560
 #, elixir-autogen, elixir-format
 msgid "AI access (MCP)"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:857
+#: lib/app_web/live/inventory_live.ex:856
 #, elixir-autogen, elixir-format
 msgid "AI agents"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:259
+#: lib/app_web/live/tokens_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Access tokens"
 msgstr ""
@@ -155,17 +155,17 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:202
+#: lib/app_web/live/settings_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Active webhook:"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:317
+#: lib/app_web/live/settings_live.ex:320
 #, elixir-autogen, elixir-format
 msgid "Add a node"
 msgstr ""
 
-#: lib/app_web/live/history_live.ex:122
+#: lib/app_web/live/history_live.ex:199
 #, elixir-autogen, elixir-format
 msgid "Added"
 msgstr ""
@@ -180,27 +180,27 @@ msgstr ""
 msgid "Agent report · via MCP"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:861
+#: lib/app_web/live/inventory_live.ex:860
 #, elixir-autogen, elixir-format
 msgid "Agents connected via MCP"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:250
+#: lib/app_web/live/settings_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "Alert when"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:189
+#: lib/app_web/live/settings_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Alerts"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:495
+#: lib/app_web/live/tokens_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "Alerts muted. Click to turn on."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:494
+#: lib/app_web/live/tokens_live.ex:493
 #, elixir-autogen, elixir-format
 msgid "Alerts on. Click to mute."
 msgstr ""
@@ -226,12 +226,12 @@ msgstr ""
 msgid "Analyzed by %{agent}"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:863
+#: lib/app_web/live/inventory_live.ex:862
 #, elixir-autogen, elixir-format
 msgid "Any compatible agent reads the inventory and reports back what is wrong and how to fix it."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:216
+#: lib/app_web/live/tokens_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Any other MCP client"
 msgstr ""
@@ -246,7 +246,7 @@ msgstr ""
 msgid "Application %{name} deleted, with all its environments and findings."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:370
+#: lib/app_web/live/tokens_live.ex:369
 #, elixir-autogen, elixir-format
 msgid "Application name"
 msgstr ""
@@ -261,7 +261,7 @@ msgstr ""
 msgid "Application network map"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:356
+#: lib/app_web/live/tokens_live.ex:355
 #, elixir-autogen, elixir-format
 msgid "Applications"
 msgstr ""
@@ -302,29 +302,29 @@ msgstr ""
 msgid "CVE without a call path"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:215
+#: lib/app_web/live/tokens_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Claude Desktop (via mcp-remote)"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:321
-#: lib/app_web/live/tokens_live.ex:341
-#: lib/app_web/live/tokens_live.ex:628
+#: lib/app_web/live/tokens_live.ex:320
+#: lib/app_web/live/tokens_live.ex:340
+#: lib/app_web/live/tokens_live.ex:627
 #, elixir-autogen, elixir-format
 msgid "Copied"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:323
-#: lib/app_web/live/tokens_live.ex:326
-#: lib/app_web/live/tokens_live.ex:343
-#: lib/app_web/live/tokens_live.ex:346
-#: lib/app_web/live/tokens_live.ex:630
-#: lib/app_web/live/tokens_live.ex:633
+#: lib/app_web/live/tokens_live.ex:322
+#: lib/app_web/live/tokens_live.ex:325
+#: lib/app_web/live/tokens_live.ex:342
+#: lib/app_web/live/tokens_live.ex:345
+#: lib/app_web/live/tokens_live.ex:629
+#: lib/app_web/live/tokens_live.ex:632
 #, elixir-autogen, elixir-format
 msgid "Copy"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:291
+#: lib/app_web/live/tokens_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "Copy it now: it will not be shown again."
 msgstr ""
@@ -339,17 +339,17 @@ msgstr ""
 msgid "Could not send the test: %{reason}."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:596
+#: lib/app_web/live/tokens_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "Create access"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:303
+#: lib/app_web/live/settings_live.ex:306
 #, elixir-autogen, elixir-format
 msgid "Create an app at api.slack.com/apps, enable"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:397
+#: lib/app_web/live/tokens_live.ex:396
 #, elixir-autogen, elixir-format
 msgid "Create and generate token"
 msgstr ""
@@ -366,7 +366,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:214
+#: lib/app_web/live/tokens_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "Cursor and clients with URL + headers (mcp.json)"
 msgstr ""
@@ -376,17 +376,13 @@ msgstr ""
 msgid "Data may be out of date."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:350
-#, elixir-autogen, elixir-format
-msgid "Days"
-msgstr ""
-
-#: lib/app_web/live/tokens_live.ex:551
+#: lib/app_web/live/history_live.ex:166
+#: lib/app_web/live/tokens_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:544
+#: lib/app_web/live/tokens_live.ex:543
 #, elixir-autogen, elixir-format
 msgid "Delete %{name}? This removes its environments, inventory and findings. It cannot be undone."
 msgstr ""
@@ -407,19 +403,14 @@ msgstr ""
 msgid "Dismissed."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:358
+#: lib/app_web/live/tokens_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "Each application has one token, used by its lib to send the inventory."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:311
+#: lib/app_web/live/settings_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Edit channel → Integrations → Webhooks → New webhook → Copy URL"
-msgstr ""
-
-#: lib/app_web/live/settings_live.ex:83
-#, elixir-autogen, elixir-format
-msgid "Enter from 1 to 365 days."
 msgstr ""
 
 #: lib/app_web/live/findings_live.ex:146
@@ -432,11 +423,6 @@ msgstr ""
 #: lib/app_web/live/findings_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Findings"
-msgstr ""
-
-#: lib/app_web/live/history_live.ex:118
-#, elixir-autogen, elixir-format
-msgid "First report."
 msgstr ""
 
 #: lib/app/remediation.ex:151
@@ -454,17 +440,12 @@ msgstr ""
 msgid "Fixed in %{version} or later."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:338
-#, elixir-autogen, elixir-format
-msgid "For how long to keep how each environment was before every change."
-msgstr ""
-
-#: lib/app_web/live/tokens_live.ex:694
+#: lib/app_web/live/tokens_live.ex:693
 #, elixir-autogen, elixir-format
 msgid "Generate a new token for %{name}? The current one stops working immediately and the AI must be reconfigured."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:529
+#: lib/app_web/live/tokens_live.ex:528
 #, elixir-autogen, elixir-format
 msgid "Generate a new token for %{name}? The current one stops working immediately."
 msgstr ""
@@ -474,7 +455,7 @@ msgstr ""
 msgid "Good service"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:848
+#: lib/app_web/live/inventory_live.ex:847
 #, elixir-autogen, elixir-format
 msgid "Good service: no known vulnerability on this line."
 msgstr ""
@@ -488,13 +469,13 @@ msgstr ""
 
 #: lib/app_web/components/vision_components.ex:78
 #: lib/app_web/live/history_live.ex:14
-#: lib/app_web/live/history_live.ex:82
-#: lib/app_web/live/settings_live.ex:336
+#: lib/app_web/live/history_live.ex:119
+#: lib/app_web/live/settings_live.ex:339
 #, elixir-autogen, elixir-format
 msgid "History"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:265
+#: lib/app_web/live/settings_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "Hours without reporting before alerting"
 msgstr ""
@@ -504,7 +485,7 @@ msgstr ""
 msgid "Hover a line to see its stations"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:605
+#: lib/app_web/live/tokens_live.ex:604
 #, elixir-autogen, elixir-format
 msgid "How to configure an AI (examples)"
 msgstr ""
@@ -514,7 +495,7 @@ msgstr ""
 msgid "How to fix"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:303
+#: lib/app_web/live/tokens_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "I have saved it"
 msgstr ""
@@ -544,7 +525,7 @@ msgstr ""
 msgid "In a Docker image, do not change the container: add `RUN apt-get update && apt-get upgrade -y` to the Dockerfile (or use a newer base image) and rebuild with `docker build --pull --no-cache`."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:311
+#: lib/app_web/live/settings_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "In the channel:"
 msgstr ""
@@ -581,7 +562,7 @@ msgstr ""
 msgid "Itinerary, risk first"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:684
+#: lib/app_web/live/tokens_live.ex:683
 #, elixir-autogen, elixir-format
 msgid "Last used:"
 msgstr ""
@@ -615,12 +596,12 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:488
+#: lib/app_web/live/tokens_live.ex:487
 #, elixir-autogen, elixir-format
 msgid "Mute alerts for %{env}"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:577
+#: lib/app_web/live/tokens_live.ex:576
 #, elixir-autogen, elixir-format
 msgid "Name (so you can recognize it)"
 msgstr ""
@@ -630,17 +611,17 @@ msgstr ""
 msgid "Network map"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:287
+#: lib/app_web/live/tokens_live.ex:286
 #, elixir-autogen, elixir-format
 msgid "New token for"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:868
+#: lib/app_web/live/inventory_live.ex:867
 #, elixir-autogen, elixir-format
 msgid "No AI access created yet. Create one in"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:657
+#: lib/app_web/live/tokens_live.ex:656
 #, elixir-autogen, elixir-format
 msgid "No AI access created."
 msgstr ""
@@ -650,7 +631,7 @@ msgstr ""
 msgid "No application has reported yet"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:409
+#: lib/app_web/live/tokens_live.ex:408
 #, elixir-autogen, elixir-format
 msgid "No application registered yet."
 msgstr ""
@@ -661,17 +642,12 @@ msgstr ""
 msgid "No call path"
 msgstr ""
 
-#: lib/app_web/live/history_live.ex:106
-#, elixir-autogen, elixir-format
-msgid "No changes in this period."
-msgstr ""
-
 #: lib/app_web/live/findings_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "No dismissed findings here."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:515
+#: lib/app_web/live/tokens_live.ex:514
 #, elixir-autogen, elixir-format
 msgid "No environment has reported yet. It shows up here as soon as the lib sends."
 msgstr ""
@@ -681,12 +657,12 @@ msgstr ""
 msgid "No findings."
 msgstr ""
 
-#: lib/app/advisories.ex:213
+#: lib/app/advisories.ex:223
 #, elixir-autogen, elixir-format
 msgid "No fixed version has been published yet."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:806
+#: lib/app_web/live/inventory_live.ex:805
 #, elixir-autogen, elixir-format
 msgid "No fixed version published for this release."
 msgstr ""
@@ -706,7 +682,7 @@ msgstr ""
 msgid "No webhook configured."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:223
+#: lib/app_web/live/settings_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "No webhook configured: there are no alerts."
 msgstr ""
@@ -748,13 +724,13 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:586
+#: lib/app_web/live/tokens_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "Permission"
 msgstr ""
 
 #: lib/app_web/live/findings_live.ex:197
-#: lib/app_web/live/inventory_live.ex:789
+#: lib/app_web/live/inventory_live.ex:788
 #, elixir-autogen, elixir-format
 msgid "Propagated from"
 msgstr ""
@@ -765,32 +741,32 @@ msgstr ""
 msgid "Reachable"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:587
+#: lib/app_web/live/tokens_live.ex:586
 #, elixir-autogen, elixir-format
 msgid "Read and write"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:587
+#: lib/app_web/live/tokens_live.ex:586
 #, elixir-autogen, elixir-format
 msgid "Read only"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:262
+#: lib/app_web/live/tokens_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Register the application and use the token in its lib. The lib itself reports the environment (dev, staging, production…), so"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:215
+#: lib/app_web/live/settings_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:212
+#: lib/app_web/live/settings_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Remove the webhook? Alerts stop until you set up another one."
 msgstr ""
 
-#: lib/app_web/live/history_live.ex:123
+#: lib/app_web/live/history_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Removed"
 msgstr ""
@@ -800,12 +776,12 @@ msgstr ""
 msgid "Reopen"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:610
+#: lib/app_web/live/tokens_live.ex:609
 #, elixir-autogen, elixir-format
 msgid "Replace"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:239
+#: lib/app_web/live/settings_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Replace the webhook (leave blank to keep it)"
 msgstr ""
@@ -815,12 +791,12 @@ msgstr ""
 msgid "Reported %{at}"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:386
+#: lib/app_web/live/tokens_live.ex:385
 #, elixir-autogen, elixir-format
 msgid "Repository (optional)"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:460
+#: lib/app_web/live/tokens_live.ex:459
 #, elixir-autogen, elixir-format
 msgid "Repository of %{name}"
 msgstr ""
@@ -830,7 +806,7 @@ msgstr ""
 msgid "Repository saved."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:401
+#: lib/app_web/live/tokens_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "Repository: the link only. No GitHub password or token is stored."
 msgstr ""
@@ -841,19 +817,19 @@ msgstr ""
 msgid "Resolved"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:715
+#: lib/app_web/live/tokens_live.ex:714
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:709
+#: lib/app_web/live/tokens_live.ex:708
 #, elixir-autogen, elixir-format
 msgid "Revoke %{name}'s access? The AI loses access immediately."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:536
-#: lib/app_web/live/tokens_live.ex:652
-#: lib/app_web/live/tokens_live.ex:701
+#: lib/app_web/live/tokens_live.ex:535
+#: lib/app_web/live/tokens_live.ex:651
+#: lib/app_web/live/tokens_live.ex:700
 #, elixir-autogen, elixir-format
 msgid "Rotate token"
 msgstr ""
@@ -863,9 +839,9 @@ msgstr ""
 msgid "Run in CI, after install"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:279
-#: lib/app_web/live/settings_live.ex:361
-#: lib/app_web/live/tokens_live.ex:467
+#: lib/app_web/live/settings_live.ex:282
+#: lib/app_web/live/settings_live.ex:366
+#: lib/app_web/live/tokens_live.ex:466
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
@@ -880,24 +856,24 @@ msgstr ""
 msgid "Security findings"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:818
+#: lib/app_web/live/inventory_live.ex:817
 #, elixir-autogen, elixir-format
 msgid "See analysis"
 msgstr ""
 
-#: lib/app_web/live/history_live.ex:132
+#: lib/app_web/live/history_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "See how it was before"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:322
-#: lib/app_web/live/tokens_live.ex:342
-#: lib/app_web/live/tokens_live.ex:629
+#: lib/app_web/live/tokens_live.ex:321
+#: lib/app_web/live/tokens_live.ex:341
+#: lib/app_web/live/tokens_live.ex:628
 #, elixir-autogen, elixir-format
 msgid "Select and copy"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:287
+#: lib/app_web/live/settings_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "Send test message"
 msgstr ""
@@ -905,23 +881,23 @@ msgstr ""
 #: lib/app_web/components/vision_components.ex:101
 #: lib/app_web/components/vision_components.ex:102
 #: lib/app_web/live/settings_live.ex:17
-#: lib/app_web/live/settings_live.ex:185
+#: lib/app_web/live/settings_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr ""
 
 #: lib/app_web/live/settings_live.ex:46
-#: lib/app_web/live/settings_live.ex:80
+#: lib/app_web/live/settings_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Settings saved."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:838
+#: lib/app_web/live/inventory_live.ex:837
 #, elixir-autogen, elixir-format
 msgid "Show %{count} more"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:840
+#: lib/app_web/live/inventory_live.ex:839
 #, elixir-autogen, elixir-format
 msgid "Show less"
 msgstr ""
@@ -957,7 +933,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:793
+#: lib/app_web/live/inventory_live.ex:792
 #, elixir-autogen, elixir-format
 msgid "Still to be confirmed in this application's code."
 msgstr ""
@@ -972,7 +948,7 @@ msgstr ""
 msgid "Test message sent. Check the channel."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:328
+#: lib/app_web/live/settings_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "The URL holds the channel's secret: once saved, this screen only shows it masked."
 msgstr ""
@@ -982,7 +958,7 @@ msgstr ""
 msgid "The application was deployed with the fixed version."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:650
+#: lib/app_web/live/tokens_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "The full token is only shown"
 msgstr ""
@@ -997,7 +973,7 @@ msgstr ""
 msgid "The map is drawn from what the libs send. Register the first application, copy the token and deploy the application with the lib installed: it shows up here on its own."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:292
+#: lib/app_web/live/tokens_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "The old token no longer works; update the libs."
 msgstr ""
@@ -1017,12 +993,12 @@ msgstr ""
 msgid "The return address is not the one this client registered."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:639
+#: lib/app_web/live/tokens_live.ex:638
 #, elixir-autogen, elixir-format
 msgid "The server also offers the skill"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:608
+#: lib/app_web/live/tokens_live.ex:607
 #, elixir-autogen, elixir-format
 msgid "The skeleton-app-vision MCP server uses"
 msgstr ""
@@ -1037,22 +1013,22 @@ msgstr ""
 msgid "This line has not reported for %{duration}; the inventory may not reflect production."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:563
+#: lib/app_web/live/tokens_live.ex:562
 #, elixir-autogen, elixir-format
 msgid "To connect an AI (Claude, GPT…) to skeleton-app-vision: it reads the inventory and records findings. This is a different token from the applications' one, and it"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:288
+#: lib/app_web/live/tokens_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "Token created for"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:489
+#: lib/app_web/live/tokens_live.ex:488
 #, elixir-autogen, elixir-format
 msgid "Turn on alerts for %{env}"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:217
+#: lib/app_web/live/tokens_live.ex:216
 #, elixir-autogen, elixir-format
 msgid "URL: %{url}\nTransport: Streamable HTTP\nHeader: Authorization: Bearer %{token}"
 msgstr ""
@@ -1072,7 +1048,7 @@ msgstr ""
 msgid "Unusual package name: check it manually before acting."
 msgstr ""
 
-#: lib/app_web/live/history_live.ex:121
+#: lib/app_web/live/history_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Updated"
 msgstr ""
@@ -1089,7 +1065,7 @@ msgstr ""
 msgid "Upgrade %{package} to %{version} or later"
 msgstr ""
 
-#: lib/app/advisories.ex:209
+#: lib/app/advisories.ex:219
 #, elixir-autogen, elixir-format
 msgid "Upgrade %{package} to %{version} or later."
 msgstr ""
@@ -1109,7 +1085,7 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:762
+#: lib/app_web/live/inventory_live.ex:761
 #, elixir-autogen, elixir-format
 msgid "Vulnerabilities"
 msgstr ""
@@ -1119,7 +1095,7 @@ msgstr ""
 msgid "We can't find the internet"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:240
+#: lib/app_web/live/settings_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Webhook URL"
 msgstr ""
@@ -1129,12 +1105,7 @@ msgstr ""
 msgid "Webhook removed. Alerts stopped."
 msgstr ""
 
-#: lib/app_web/live/history_live.ex:84
-#, elixir-autogen, elixir-format
-msgid "What changed on each report. Kept for %{days} days; adjust it in Settings."
-msgstr ""
-
-#: lib/app_web/live/settings_live.ex:297
+#: lib/app_web/live/settings_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "Where to get the webhook URL"
 msgstr ""
@@ -1149,22 +1120,22 @@ msgstr ""
 msgid "[propagated from %{source}, %{confidence}]"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:253
+#: lib/app_web/live/settings_live.ex:256
 #, elixir-autogen, elixir-format
 msgid "a critical or high finding shows up"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:303
+#: lib/app_web/live/settings_live.ex:306
 #, elixir-autogen, elixir-format
 msgid "add it to the channel and copy the URL"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:441
+#: lib/app_web/live/tokens_live.ex:440
 #, elixir-autogen, elixir-format
 msgid "add repository"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:650
+#: lib/app_web/live/tokens_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "after that only the prefix remains. If you lose it, use"
 msgstr ""
@@ -1174,23 +1145,23 @@ msgstr ""
 msgid "all"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:643
+#: lib/app_web/live/tokens_live.ex:642
 #, elixir-autogen, elixir-format
 msgid "among others."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:257
+#: lib/app_web/live/settings_live.ex:260
 #, elixir-autogen, elixir-format
 msgid "an Elixir application stops reporting"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:321
-#: lib/app_web/live/tokens_live.ex:643
+#: lib/app_web/live/settings_live.ex:324
+#: lib/app_web/live/tokens_live.ex:642
 #, elixir-autogen, elixir-format
 msgid "and"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:321
+#: lib/app_web/live/settings_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "and from there you decide where to send it."
 msgstr ""
@@ -1200,7 +1171,7 @@ msgstr ""
 msgid "applications. Access is sent back to"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:225
+#: lib/app_web/live/tokens_live.ex:224
 #, elixir-autogen, elixir-format
 msgid "check the address"
 msgstr ""
@@ -1217,12 +1188,12 @@ msgid_plural "critical"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/app_web/live/tokens_live.ex:578
+#: lib/app_web/live/tokens_live.ex:577
 #, elixir-autogen, elixir-format
 msgid "e.g. Team Claude"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:371
+#: lib/app_web/live/tokens_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "e.g. acme-api"
 msgstr ""
@@ -1232,13 +1203,13 @@ msgstr ""
 msgid "ecosystem is required"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:440
+#: lib/app_web/live/tokens_live.ex:439
 #, elixir-autogen, elixir-format
 msgid "edit repository"
 msgstr ""
 
 #: lib/app_web/live/findings_live.ex:184
-#: lib/app_web/live/inventory_live.ex:801
+#: lib/app_web/live/inventory_live.ex:800
 #, elixir-autogen, elixir-format
 msgid "fixed version"
 msgstr ""
@@ -1285,7 +1256,7 @@ msgstr ""
 msgid "is invalid"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:565
+#: lib/app_web/live/tokens_live.ex:564
 #, elixir-autogen, elixir-format
 msgid "is not needed to send data"
 msgstr ""
@@ -1295,7 +1266,7 @@ msgstr ""
 msgid "item %{index}: %{message}"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:236
+#: lib/app_web/live/tokens_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "just now"
 msgstr ""
@@ -1322,7 +1293,7 @@ msgstr ""
 msgid "name cannot contain spaces or line breaks"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:230
+#: lib/app_web/live/tokens_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "never"
 msgstr ""
@@ -1348,12 +1319,12 @@ msgstr ""
 msgid "now"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:266
+#: lib/app_web/live/tokens_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "of the application."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:265
+#: lib/app_web/live/tokens_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "one token works for every environment"
 msgstr ""
@@ -1363,12 +1334,12 @@ msgstr ""
 msgid "probable"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:674
+#: lib/app_web/live/tokens_live.ex:673
 #, elixir-autogen, elixir-format
 msgid "read and write"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:673
+#: lib/app_web/live/tokens_live.ex:672
 #, elixir-autogen, elixir-format
 msgid "read only"
 msgstr ""
@@ -1388,24 +1359,24 @@ msgstr ""
 msgid "resolved"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:680
+#: lib/app_web/live/tokens_live.ex:679
 #, elixir-autogen, elixir-format
 msgid "revoked"
 msgstr ""
 
 #: lib/app/findings.ex:427
 #: lib/app_web/live/findings_live.ex:199
-#: lib/app_web/live/inventory_live.ex:792
+#: lib/app_web/live/inventory_live.ex:791
 #, elixir-autogen, elixir-format
 msgid "same version"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:318
+#: lib/app_web/live/settings_live.ex:321
 #, elixir-autogen, elixir-format
 msgid "skeleton-app-vision sends a JSON with the fields"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:191
+#: lib/app_web/live/settings_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "skeleton-app-vision sends a message to a channel when a critical or high finding shows up, and when an Elixir application stops reporting. It works with Slack, Discord, n8n and any service that accepts a webhook."
 msgstr ""
@@ -1415,7 +1386,7 @@ msgstr ""
 msgid "skeleton-app-vision test: alerts arrive here."
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:305
+#: lib/app_web/live/settings_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "starts with"
 msgstr ""
@@ -1435,7 +1406,7 @@ msgstr ""
 msgid "this application already has the maximum number of environments"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:641
+#: lib/app_web/live/tokens_live.ex:640
 #, elixir-autogen, elixir-format
 msgid "to clients that support skills over MCP, and the tools"
 msgstr ""
@@ -1447,7 +1418,7 @@ msgid "up to date"
 msgstr ""
 
 #: lib/app_web/live/findings_live.ex:200
-#: lib/app_web/live/inventory_live.ex:793
+#: lib/app_web/live/inventory_live.ex:792
 #, elixir-autogen, elixir-format
 msgid "version probably affected"
 msgstr ""
@@ -1458,7 +1429,7 @@ msgstr ""
 msgid "via must be a list of strings"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:650
+#: lib/app_web/live/tokens_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "when it is created"
 msgstr ""
@@ -1473,12 +1444,12 @@ msgstr ""
 msgid "with the manager that installed it."
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:610
+#: lib/app_web/live/tokens_live.ex:609
 #, elixir-autogen, elixir-format
 msgid "with the token in the header"
 msgstr ""
 
-#: lib/app_web/live/tokens_live.ex:613
+#: lib/app_web/live/tokens_live.ex:612
 #, elixir-autogen, elixir-format
 msgid "with the token of the access you created."
 msgstr ""
@@ -1491,4 +1462,84 @@ msgstr ""
 #: lib/app/findings.ex:444
 #, elixir-autogen, elixir-format
 msgid "… and %{count} more"
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:194
+#, elixir-autogen, elixir-format
+msgid "All"
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:155
+#, elixir-autogen, elixir-format
+msgid "Current"
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:163
+#, elixir-autogen, elixir-format
+msgid "Delete this version? This cannot be undone."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:121
+#, elixir-autogen, elixir-format
+msgid "Each version is what was running after the inventory changed, with its vulnerabilities. The last %{count} are kept; adjust it in Settings."
+msgstr ""
+
+#: lib/app_web/live/settings_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Enter from 1 to %{max} versions."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:181
+#, elixir-autogen, elixir-format
+msgid "Gone since the previous version"
+msgstr ""
+
+#: lib/app_web/live/settings_live.ex:341
+#, elixir-autogen, elixir-format
+msgid "How many versions of each environment to keep, the current one included. Older ones are removed on the next report."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:186
+#, elixir-autogen, elixir-format
+msgid "New in this version"
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:171
+#, elixir-autogen, elixir-format
+msgid "No earlier version to compare with."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:178
+#, elixir-autogen, elixir-format
+msgid "No known vulnerabilities."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "No versions yet."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:54
+#, elixir-autogen, elixir-format
+msgid "This version cannot be deleted."
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:53
+#, elixir-autogen, elixir-format
+msgid "Version deleted."
+msgstr ""
+
+#: lib/app_web/live/settings_live.ex:355
+#, elixir-autogen, elixir-format
+msgid "Versions"
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:192
+#, elixir-autogen, elixir-format
+msgid "Vulnerabilities in this version"
+msgstr ""
+
+#: lib/app_web/live/history_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "Vulnerabilities were not recorded for this version."
 msgstr ""

@@ -73,14 +73,17 @@ defmodule AppWeb.SettingsLive do
     {:noreply, socket |> load() |> put_flash(:info, gettext("Webhook removed. Alerts stopped."))}
   end
 
-  def handle_event("save_history", %{"history" => %{"days" => days}}, socket) do
-    case Integer.parse(String.trim(days)) do
-      {n, ""} when n in 1..365 ->
-        Settings.put("history_days", n)
+  def handle_event("save_history", %{"history" => %{"versions" => versions}}, socket) do
+    max = Settings.max_history_versions()
+
+    case Integer.parse(String.trim(versions)) do
+      {n, ""} when n >= 1 and n <= max ->
+        Settings.put("history_versions", n)
         {:noreply, socket |> load() |> put_flash(:info, gettext("Settings saved."))}
 
       _ ->
-        {:noreply, put_flash(socket, :error, gettext("Enter from 1 to 365 days."))}
+        {:noreply,
+         put_flash(socket, :error, gettext("Enter from 1 to %{max} versions.", max: max))}
     end
   end
 
@@ -94,7 +97,7 @@ defmodule AppWeb.SettingsLive do
     |> assign(:url_source, Settings.webhook_source())
     |> assign(
       :history_form,
-      to_form(%{"days" => to_string(Settings.history_days())}, as: :history)
+      to_form(%{"versions" => to_string(Settings.history_versions())}, as: :history)
     )
     |> assign(
       :form,
@@ -335,7 +338,9 @@ defmodule AppWeb.SettingsLive do
         <section id="history-panel" class="v-card mt-6 max-w-[760px] p-6">
           <h2 class="text-xl font-semibold">{gettext("History")}</h2>
           <p class="mt-1 max-w-[62ch] text-sm leading-relaxed text-v-muted">
-            {gettext("For how long to keep how each environment was before every change.")}
+            {gettext(
+              "How many versions of each environment to keep, the current one included. Older ones are removed on the next report."
+            )}
           </p>
           <.form
             for={@history_form}
@@ -345,11 +350,11 @@ defmodule AppWeb.SettingsLive do
           >
             <div class="w-40">
               <.input
-                field={@history_form[:days]}
+                field={@history_form[:versions]}
                 type="number"
-                label={gettext("Days")}
+                label={gettext("Versions")}
                 min="1"
-                max="365"
+                max={Settings.max_history_versions()}
                 class={field_class()}
                 error_class={field_error_class()}
               />

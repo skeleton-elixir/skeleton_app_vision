@@ -191,6 +191,10 @@ defmodule App.Inventory do
 
       # Read again: the struct received may be from before an earlier report.
       previous_id = Repo.get!(Project, project.id).current_snapshot_id
+
+      # Freeze the outgoing version before anything is reconciled against the new one.
+      if previous_id != snapshot.id, do: History.capture(project, previous_id)
+
       History.record(project, snapshot.id, previous_id, now)
 
       Project

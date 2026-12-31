@@ -58,17 +58,20 @@ defmodule App.Settings do
     end
   end
 
-  @history_days 30
+  @history_versions 10
+  @max_history_versions 100
 
-  @doc "For how many days the previous states of each environment are kept."
-  def history_days do
-    with value when is_binary(value) <- get("history_days"),
-         {days, ""} <- Integer.parse(value) do
-      days
+  @doc "How many versions of each environment are kept, the current one included."
+  def history_versions do
+    with value when is_binary(value) <- get("history_versions"),
+         {versions, ""} when versions in 1..@max_history_versions <- Integer.parse(value) do
+      versions
     else
-      _ -> @history_days
+      _ -> @history_versions
     end
   end
+
+  def max_history_versions, do: @max_history_versions
 
   @doc "Shows only the start and end of the URL: it usually contains the webhook secret."
   def mask(nil), do: nil

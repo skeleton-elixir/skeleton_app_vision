@@ -18,7 +18,7 @@ defmodule App.Advisories do
 
   alias App.Advisories.{CVSS, OSV}
   alias App.Findings
-  alias App.Inventory.{Component, Project}
+  alias App.Inventory.{Component, History, Project}
   alias App.Repo
 
   import Ecto.Query
@@ -76,12 +76,22 @@ defmodule App.Advisories do
         end)
 
       Findings.record_advisories(project, items)
+      record_version(project, snapshot)
       {:ok, %{checked: length(targets), found: length(items), unfixed: unfixed}}
     else
       {:error, reason} = error ->
         Logger.warning("[advisories] OSV failed: #{inspect(reason)}")
         error
     end
+  end
+
+  defp record_version(project, snapshot) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    snapshot |> Ecto.Changeset.change(checked_at: now) |> Repo.update!()
+
+    # A newer version may have arrived while OSV was answering.
+    if Repo.get!(Project, project.id).current_snapshot_id == snapshot.id,
+      do: History.capture(project, snapshot.id)
   end
 
   defp fetch(targets) do

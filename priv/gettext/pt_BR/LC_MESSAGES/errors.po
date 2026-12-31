@@ -93,28 +93,46 @@ msgstr "deve ser maior ou igual a %{number}"
 msgid "must be equal to %{number}"
 msgstr "deve ser igual a %{number}"
 
+#: lib/app/inventory/source.ex:43
+#, elixir-autogen, elixir-format
 msgid "an application with this name already exists"
 msgstr "já existe uma aplicação com esse nome"
 
+#: lib/app_web/live/settings_live.ex:126
+#, elixir-autogen, elixir-format
 msgid "enter from 1 to 720 hours"
 msgstr "informe de 1 a 720 horas"
 
+#: lib/app/agents/agent_token.ex:36
+#, elixir-autogen, elixir-format
 msgid "is not a valid permission"
 msgstr "permissão inválida"
 
+#: lib/app/inventory/source.ex:38
+#, elixir-autogen, elixir-format
 msgid "is not a valid stack"
 msgstr "stack inválida"
 
+#: lib/app/agents/agent_token.ex:34
+#: lib/app/inventory/source.ex:36
+#, elixir-autogen, elixir-format
 msgid "is required"
 msgstr "obrigatório"
 
+#: lib/app/agents/agent_token.ex:43
+#: lib/app/inventory/source.ex:80
+#, elixir-autogen, elixir-format
 msgid "must be at most %{count} characters"
 msgid_plural "must be at most %{count} characters"
 msgstr[0] "no máximo %{count} caractere"
 msgstr[1] "no máximo %{count} caracteres"
 
+#: lib/app_web/live/settings_live.ex:122
+#, elixir-autogen, elixir-format
 msgid "use the full webhook address (https://…)"
 msgstr "use o endereço completo do webhook (https://…)"
 
+#: lib/app/inventory/source.ex:69
+#, elixir-autogen, elixir-format
 msgid "use the repository address, like https://github.com/skeleton-elixir/name (no username or password in the URL)"
 msgstr "use o endereço do repositório, como https://github.com/skeleton-elixir/nome (sem usuário e senha na URL)"

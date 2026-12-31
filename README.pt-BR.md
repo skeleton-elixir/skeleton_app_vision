@@ -156,7 +156,7 @@ config :app, :advisories, enabled: true, include_unfixed: false, ignore: ["meu_p
 |---|---|
 | **Mapa** (`/`) | aplicações e achados em aberto |
 | **Achados** (`/findings`) | todos os achados, exportação em PDF |
-| **Histórico** (`/history`) | o que mudou entre publicações |
+| **Histórico** (`/history`) | o que mudou entre publicações e as vulnerabilidades de cada versão (últimas 10 por padrão; dá para excluir as antigas) |
 | **Tokens** (`/tokens`) | aplicações, acessos de IA, silenciar avisos |
 | **Configurações** (`/settings`) | avisos para Slack, Discord ou n8n |
 | `/up` | saúde, sem login |

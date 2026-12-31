@@ -30,6 +30,15 @@ defmodule AppWeb.HistoryAndReportTest do
     assert html =~ "1.0.0"
   end
 
+  test "an old version can be deleted", %{conn: conn, project: project} do
+    {:ok, view, _} = live(conn, ~p"/history")
+
+    html = view |> element("button", "Delete") |> render_click()
+
+    assert html =~ "Version deleted."
+    assert [%{current?: true}] = App.Inventory.History.list(project.id)
+  end
+
   test "the report is printable", %{conn: conn, project: project} do
     html = conn |> get(~p"/findings/report?#{[app: project.id]}") |> html_response(200)
 

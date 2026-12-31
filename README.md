@@ -156,7 +156,7 @@ config :app, :advisories, enabled: true, include_unfixed: false, ignore: ["my_in
 |---|---|
 | **Map** (`/`) | applications and their open findings |
 | **Findings** (`/findings`) | every finding, PDF export |
-| **History** (`/history`) | what changed between deploys |
+| **History** (`/history`) | what changed between deploys and the vulnerabilities of each version (last 10 by default; old ones can be deleted) |
 | **Tokens** (`/tokens`) | applications, AI accesses, muting alerts |
 | **Settings** (`/settings`) | alerts to Slack, Discord or n8n |
 | `/up` | health check, no login |

@@ -181,4 +181,18 @@ defmodule AppWeb.SettingsLiveTest do
 
     refute_received {:webhook, _, _}
   end
+
+  test "sets how many versions of the history are kept", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/settings")
+
+    assert view |> form("#history-settings", history: %{versions: "3"}) |> render_submit() =~
+             "Settings saved."
+
+    assert App.Settings.history_versions() == 3
+
+    assert view |> form("#history-settings", history: %{versions: "0"}) |> render_submit() =~
+             "Enter from 1 to 100 versions."
+
+    assert App.Settings.history_versions() == 3
+  end
 end

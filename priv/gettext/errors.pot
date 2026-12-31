@@ -113,7 +113,7 @@ msgstr ""
 msgid "an application with this name already exists"
 msgstr ""
 
-#: lib/app_web/live/settings_live.ex:123
+#: lib/app_web/live/settings_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "enter from 1 to 720 hours"
 msgstr ""
@@ -142,7 +142,7 @@ msgid_plural "must be at most %{count} characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/app_web/live/settings_live.ex:119
+#: lib/app_web/live/settings_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "use the full webhook address (https://…)"
 msgstr ""

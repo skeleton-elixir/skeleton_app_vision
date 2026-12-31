@@ -13,7 +13,7 @@ defmodule AppWeb.HistoryLive do
      socket
      |> assign(:page_title, gettext("History"))
      |> assign(:options, options)
-     |> assign(:days, Settings.history_days())}
+     |> assign(:versions, Settings.history_versions())}
   end
 
   @impl true
@@ -43,6 +43,43 @@ defmodule AppWeb.HistoryLive do
       packages = History.packages(socket.assigns.project_id, change.previous_id)
       {:noreply, assign(socket, open: id, packages: packages)}
     end
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    project_id = socket.assigns.project_id
+
+    socket =
+      case History.delete(project_id, id) do
+        :ok -> put_flash(socket, :info, gettext("Version deleted."))
+        {:error, _} -> put_flash(socket, :error, gettext("This version cannot be deleted."))
+      end
+
+    {:noreply,
+     socket
+     |> assign(:changes, History.list(project_id))
+     |> assign(:open, nil)
+     |> assign(:packages, [])}
+  end
+
+  attr :title, :string, required: true
+  attr :items, :list, required: true
+  attr :class, :string, default: nil
+
+  defp vulnerabilities(assigns) do
+    ~H"""
+    <div :if={@items != []} class="mt-3">
+      <h3 class={["text-xs font-bold uppercase tracking-wide", @class]}>
+        {@title} ({length(@items)})
+      </h3>
+      <ul class="mt-1 space-y-0.5 text-[13px]">
+        <li :for={v <- @items}>
+          <span class="font-bold uppercase">{v["severity"]}</span>
+          <span class="font-mono">{v["package"]} {v["version"]}</span>
+          <span class="text-v-muted">{v["advisory_id"]}</span> {v["title"]}
+        </li>
+      </ul>
+    </div>
+    """
   end
 
   defp at(datetime), do: Calendar.strftime(datetime, gettext("%Y-%m-%d %H:%M UTC"))
@@ -81,8 +118,9 @@ defmodule AppWeb.HistoryLive do
       <main class="mx-auto max-w-[1240px] px-6 pb-24">
         <h1 class="text-[2.2rem] font-semibold leading-[1.05]">{gettext("History")}</h1>
         <p class="mt-3 max-w-[62ch] text-v-muted">
-          {gettext("What changed on each report. Kept for %{days} days; adjust it in Settings.",
-            days: @days
+          {gettext(
+            "Each version is what was running after the inventory changed, with its vulnerabilities. The last %{count} are kept; adjust it in Settings.",
+            count: @versions
           )}
         </p>
 
@@ -103,7 +141,7 @@ defmodule AppWeb.HistoryLive do
           </.form>
 
           <p :if={@changes == []} id="history-empty" class="py-10 text-center text-v-muted">
-            {gettext("No changes in this period.")}
+            {gettext("No versions yet.")}
           </p>
 
           <ul id="history" class="mt-4 divide-y divide-v-hair">
@@ -113,9 +151,48 @@ defmodule AppWeb.HistoryLive do
                 <span :if={change.git_sha} class="ml-2 font-mono text-xs text-v-muted">
                   {String.slice(change.git_sha, 0, 7)}
                 </span>
+                <span :if={change.current?} class="ml-2 text-xs font-bold uppercase text-v-ok">
+                  {gettext("Current")}
+                </span>
+                <button
+                  :if={!change.current?}
+                  type="button"
+                  id={"delete-#{change.id}"}
+                  phx-click="delete"
+                  phx-value-id={change.id}
+                  data-confirm={gettext("Delete this version? This cannot be undone.")}
+                  class="float-right rounded-full border border-v-hair px-3.5 py-1 text-sm font-normal text-v-crit hover:border-v-crit"
+                >
+                  {gettext("Delete")}
+                </button>
               </p>
 
-              <p :if={!change.diff} class="mt-1 text-sm text-v-muted">{gettext("First report.")}</p>
+              <p :if={!change.diff} class="mt-1 text-sm text-v-muted">
+                {gettext("No earlier version to compare with.")}
+              </p>
+
+              <p :if={is_nil(change.vulnerabilities)} class="mt-2 text-sm text-v-muted">
+                {gettext("Vulnerabilities were not recorded for this version.")}
+              </p>
+              <p :if={change.vulnerabilities == []} class="mt-2 text-sm text-v-ok">
+                {gettext("No known vulnerabilities.")}
+              </p>
+              <.vulnerabilities
+                title={gettext("Gone since the previous version")}
+                items={change.gone}
+                class="text-v-ok"
+              />
+              <.vulnerabilities
+                title={gettext("New in this version")}
+                items={change.new}
+                class="text-v-crit"
+              />
+              <details :if={(change.vulnerabilities || []) != []} class="mt-3">
+                <summary class="cursor-pointer text-sm font-semibold">
+                  {gettext("Vulnerabilities in this version")} ({length(change.vulnerabilities)})
+                </summary>
+                <.vulnerabilities title={gettext("All")} items={change.vulnerabilities} />
+              </details>
 
               <div :if={change.diff}>
                 <.group title={gettext("Updated")} items={change.diff.changed} />
