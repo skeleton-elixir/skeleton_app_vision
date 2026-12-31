@@ -48,3 +48,10 @@ npm-debug.log
 # Client libs build output
 /libs/*/_build/
 /libs/*/deps/
+
+# Python and Ruby lib build output
+__pycache__/
+/libs/python/dist/
+/libs/python/build/
+/libs/python/*.egg-info/
+/libs/ruby/*.gem

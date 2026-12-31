@@ -1,0 +1,92 @@
+{
+  "environment": "dev",
+  "started_at": "2026-12-30T12:00:00+00:00",
+  "lib": {
+    "name": "skeleton-app-vision (python)",
+    "version": "0.1.0"
+  },
+  "os": {
+    "name": "Debian GNU/Linux 13 (trixie)",
+    "release": "trixie",
+    "kernel": "6.12.0",
+    "id": "debian",
+    "version_id": "13"
+  },
+  "runtime": [
+    {
+      "name": "Python",
+      "version": "3.11.14"
+    }
+  ],
+  "components": [
+    {
+      "ecosystem": "pypi",
+      "name": "blinker",
+      "version": "1.9.0",
+      "direct": false,
+      "via": [
+        "flask"
+      ]
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "click",
+      "version": "8.5.1",
+      "direct": false,
+      "via": [
+        "flask"
+      ]
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "flask",
+      "version": "3.0.0",
+      "direct": true,
+      "via": []
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "itsdangerous",
+      "version": "2.2.0",
+      "direct": false,
+      "via": [
+        "flask"
+      ]
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "jinja2",
+      "version": "3.1.6",
+      "direct": false,
+      "via": [
+        "flask"
+      ]
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "markupsafe",
+      "version": "3.0.4",
+      "direct": false,
+      "via": [
+        "flask",
+        "werkzeug"
+      ]
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "werkzeug",
+      "version": "3.1.9",
+      "direct": false,
+      "via": [
+        "flask"
+      ]
+    },
+    {
+      "ecosystem": "system",
+      "name": "openssl",
+      "version": "3.5.4",
+      "direct": false,
+      "via": []
+    }
+  ]
+}

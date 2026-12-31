@@ -94,6 +94,23 @@ defmodule App.Remediation do
     }
   end
 
+  defp suggest("pypi", name, fixed, direct) do
+    target = if fixed, do: "'#{name}>=#{fixed}'", else: name
+
+    %{
+      commands: [
+        "pip install --upgrade #{target}",
+        "uv lock --upgrade-package #{name}",
+        "poetry update #{name}"
+      ],
+      note: language_note(name, direct)
+    }
+  end
+
+  defp suggest("rubygems", name, _fixed, direct) do
+    %{commands: ["bundle update #{name}"], note: language_note(name, direct)}
+  end
+
   # The inventory has the source package; apt installs the binaries, hence the lookup first.
   defp suggest("deb", name, fixed, _) do
     %{
@@ -147,6 +164,17 @@ defmodule App.Remediation do
 
     %{commands: [], note: update <> " " <> gettext("with the manager that installed it.")}
   end
+
+  defp language_note(_name, nil),
+    do: gettext("Use only the line of the project's package manager.")
+
+  defp language_note(name, direct),
+    do:
+      gettext(
+        "%{name} comes from `%{direct}`. Use only the line of the project's package manager;",
+        name: name,
+        direct: direct
+      ) <> " " <> gettext("if it does not go up, update `%{direct}`.", direct: direct)
 
   defp fix_line(nil), do: gettext("Fix available.")
   defp fix_line(fixed), do: gettext("Fixed in %{version} or later.", version: fixed)

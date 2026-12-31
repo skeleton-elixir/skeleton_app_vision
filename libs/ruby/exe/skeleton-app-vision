@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "skeleton_app_vision"
+
+options = {}
+OptionParser.new do |parser|
+  parser.banner = "Usage: skeleton-app-vision [options]  (run it in the application folder)"
+  parser.on("--env NAME", "environment to report") { |v| options[:env] = v }
+  parser.on("--dry-run", "only print the inventory") { options[:dry_run] = true }
+  parser.on("--strict", "exit with an error if it cannot send") { options[:strict] = true }
+end.parse!
+
+if options[:dry_run]
+  puts JSON.pretty_generate(SkeletonAppVision.collect(options[:env]))
+elsif SkeletonAppVision.report(environment: options[:env])
+  puts "skeleton-app-vision: inventory sent"
+else
+  exit(options[:strict] ? 1 : 0)
+end

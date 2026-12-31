@@ -4,7 +4,7 @@
 
 See what every application is running, what is vulnerable, and let your AI fix it.
 
-Works with Elixir, React and React Native. Self-hosted (`Dockerfile` included).
+Works with Elixir, React, React Native, Python and Ruby. Self-hosted (`Dockerfile` included).
 
 ## Quick start
 
@@ -116,6 +116,8 @@ pnpm exec skeleton-app-vision-report --env production
 
 It runs at build time, never inside the app. With npm or yarn: `npm install -D` or `yarn add -D`.
 
+Python and Ruby: see [libs/python](libs/python/README.md) and [libs/ruby](libs/ruby/README.md).
+
 **3. Deploy.** The application shows up on the map. If skeleton-app-vision is down, your application and your
 build keep working.
 
@@ -177,6 +179,8 @@ mix run priv/repo/demo_seed.exs           # demo applications
 mix precommit                             # compile, format, test
 cd libs/elixir && mix test                # Elixir lib
 cd libs/js && node --test                 # JavaScript lib
+cd libs/python && PYTHONPATH=. python3 -m unittest discover -s tests   # Python lib
+cd libs/ruby && ruby -Ilib test/lib_test.rb                            # Ruby lib
 ```
 
 Every `v*` tag publishes the image to `ghcr.io/skeleton-elixir/skeleton_app_vision`.

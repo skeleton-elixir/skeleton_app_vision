@@ -119,7 +119,7 @@ defmodule App.Inventory.Overview do
   # One map line per ecosystem of the application (Elixir packages, npm packages...). The first one is
   # the application's own stack: it carries the system, the runtime and whatever fits no other line.
   defp lines(stack, components, deps, cves, popularity) do
-    own = if stack == :elixir, do: "hex", else: "npm"
+    own = Map.get(%{elixir: "hex", python: "pypi", ruby: "rubygems"}, stack, "npm")
 
     [main | others] =
       case components |> Enum.map(& &1.ecosystem) |> Enum.uniq() do
@@ -179,6 +179,10 @@ defmodule App.Inventory.Overview do
 
   defp stack("elixir"), do: :elixir
   defp stack("react_native"), do: :react_native
+  defp stack("python"), do: :python
+  defp stack("ruby"), do: :ruby
+  defp stack("python"), do: :python
+  defp stack("ruby"), do: :ruby
   defp stack(_), do: :react
 
   defp deps(components, by_package) do

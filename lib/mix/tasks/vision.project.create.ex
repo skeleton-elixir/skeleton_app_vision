@@ -7,7 +7,7 @@ defmodule Mix.Tasks.Vision.Project.Create do
 
       mix vision.project.create acme-api --stack elixir
 
-  Stacks: elixir, react, react_native.
+  Stacks: elixir, react, react_native, python, ruby.
   """
   use Mix.Task
 

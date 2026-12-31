@@ -1,0 +1,48 @@
+{
+  "environment": "dev",
+  "started_at": "2026-12-30T12:00:00+00:00",
+  "lib": {
+    "name": "skeleton_app_vision (ruby)",
+    "version": "0.1.0"
+  },
+  "os": {
+    "name": "Debian GNU/Linux 13 (trixie)",
+    "release": "trixie",
+    "kernel": "6.12.0",
+    "id": "debian",
+    "version_id": "13"
+  },
+  "runtime": [
+    {
+      "name": "Ruby",
+      "version": "4.0.1"
+    }
+  ],
+  "components": [
+    {
+      "ecosystem": "rubygems",
+      "name": "actionpack",
+      "version": "7.1.0",
+      "direct": true,
+      "via": [],
+      "loaded": false
+    },
+    {
+      "ecosystem": "rubygems",
+      "name": "rack",
+      "version": "3.0.8",
+      "direct": false,
+      "via": [
+        "actionpack"
+      ],
+      "loaded": false
+    },
+    {
+      "ecosystem": "system",
+      "name": "openssl",
+      "version": "3.6.4",
+      "direct": false,
+      "via": []
+    }
+  ]
+}

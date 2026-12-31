@@ -9,7 +9,13 @@ defmodule AppWeb.TokensLive do
   alias App.Agents.AgentToken
   alias App.Inventory.Source
 
-  @stacks [{"Elixir", "elixir"}, {"React", "react"}, {"React Native", "react_native"}]
+  @stacks [
+    {"Elixir", "elixir"},
+    {"React", "react"},
+    {"React Native", "react_native"},
+    {"Python", "python"},
+    {"Ruby", "ruby"}
+  ]
 
   @impl true
   def mount(_params, _session, socket) do
@@ -161,6 +167,23 @@ defmodule AppWeb.TokensLive do
       {gettext("Install (pnpm)"), "pnpm add -D skeleton-app-vision-report"},
       {gettext("Run in CI, after install"),
        "pnpm exec skeleton-app-vision-report --env production"}
+    ]
+  end
+
+  defp snippets(%{kind: :source, stack: "python", token: token}) do
+    [
+      {gettext("App variable (any environment)"), env_snippet(token)},
+      {gettext("Install"), "pip install skeleton-app-vision"},
+      {gettext("Call once when the application starts"),
+       "import skeleton_app_vision\nskeleton_app_vision.report_in_background()"}
+    ]
+  end
+
+  defp snippets(%{kind: :source, stack: "ruby", token: token}) do
+    [
+      {gettext("App variable (any environment)"), env_snippet(token)},
+      {gettext("Install"), "bundle add skeleton_app_vision"},
+      {gettext("Call once when the application starts"), "SkeletonAppVision.report_in_background"}
     ]
   end
 

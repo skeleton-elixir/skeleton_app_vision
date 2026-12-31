@@ -13,7 +13,7 @@ defmodule App.Inventory.Source do
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
 
-  @stacks ~w(elixir react react_native)
+  @stacks ~w(elixir react react_native python ruby)
 
   schema "sources" do
     field :name, :string

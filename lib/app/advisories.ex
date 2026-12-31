@@ -6,6 +6,8 @@ defmodule App.Advisories do
   |---|---|
   | `hex` dependency | `Hex` ecosystem |
   | `npm` dependency | `npm` ecosystem |
+  | `pypi` dependency | `PyPI` ecosystem |
+  | `rubygems` dependency | `RubyGems` ecosystem |
   | `deb` / `apk` package | `Debian:N`, `Ubuntu:N.N[:LTS]` or `Alpine:vN.N`, according to the reported OS |
   | Erlang/OTP runtime | `github.com/erlang/otp` repository, by the `OTP-x.y` tag |
 
@@ -23,7 +25,7 @@ defmodule App.Advisories do
 
   import Ecto.Query
 
-  @languages %{"hex" => "Hex", "npm" => "npm"}
+  @languages %{"hex" => "Hex", "npm" => "npm", "pypi" => "PyPI", "rubygems" => "RubyGems"}
   @system ~w(deb apk)
 
   def enabled?, do: config(:enabled, true)
