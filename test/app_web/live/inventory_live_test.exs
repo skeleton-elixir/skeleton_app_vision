@@ -80,6 +80,37 @@ defmodule AppWeb.InventoryLiveTest do
       refute has_element?(view, "#empty-state")
     end
 
+    test "long station names wrap instead of being cut", %{conn: conn, api: api} do
+      components =
+        for name <- ~w(argon2_elixir phoenix_live_dashboard),
+            do: %{"ecosystem" => "hex", "name" => name, "version" => "1.0.0", "direct" => true}
+
+      {:ok, _} = Inventory.record_snapshot(api, valid_payload(%{"components" => components}))
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert has_element?(view, "#app-#{api.id} .v-lbl text", "argon2_elixir")
+      assert has_element?(view, "#app-#{api.id} .v-lbl text", "phoenix_live_")
+      assert has_element?(view, "#app-#{api.id} .v-lbl text", "dashboard")
+    end
+
+    test "two environments of one application stay distinguishable", %{conn: conn, api: api} do
+      source = App.Repo.get!(App.Inventory.Source, api.source_id)
+      {:ok, staging} = Inventory.ensure_project(source, "staging")
+      {:ok, _} = Inventory.record_snapshot(staging, plug_payload("1.16.0"))
+
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert has_element?(view, "#app-#{staging.id} text", "staging")
+      assert has_element?(view, "#app-#{api.id} text", "production")
+    end
+
+    test "a line with only low findings says so", %{conn: conn, api: api} do
+      {:ok, _} = Findings.submit(api, "claude", [finding(%{severity: "low"})])
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert has_element?(view, "#line-#{api.id} text", "low")
+    end
+
     test "an agent's finding shows up, and the propagated one is marked", %{
       conn: conn,
       api: api,

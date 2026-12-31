@@ -3,6 +3,7 @@ defmodule AppWeb.MultipleLibsTest do
 
   import App.InventoryFixtures
   import Ecto.Query
+  import Phoenix.LiveViewTest
 
   alias App.Inventory
   alias App.Inventory.{Component, Overview}
@@ -119,5 +120,34 @@ defmodule AppWeb.MultipleLibsTest do
     assert [app] = Overview.apps()
     assert app.id == project.id
     assert Enum.map(app.lines, & &1.mono) == ["Ex", "JS"]
+  end
+
+  test "the panel shows the lines of one application as one group, named once", %{
+    project: project
+  } do
+    {:ok, _} = Inventory.record_snapshot(project, server())
+    {:ok, _} = Inventory.record_snapshot(project, assets())
+
+    {:ok, view, _html} = live(build_conn(), ~p"/")
+
+    assert has_element?(view, "#app-#{project.id} #line-#{project.id}", project.name)
+    assert has_element?(view, "#app-#{project.id} #line-#{project.id}-npm", "JavaScript")
+    refute has_element?(view, "#line-#{project.id}-npm", project.name)
+    assert has_element?(view, "#trunk-#{project.id}")
+
+    # The dependency list is split the same way.
+    assert has_element?(view, "#itinerary-hex + ol #dep-#{project.id}-ecto")
+    assert has_element?(view, "#itinerary-npm + ol #dep-#{project.id}-npm-swiper")
+  end
+
+  test "the same package name in two ecosystems is listed once in each", %{project: project} do
+    same = put_in(assets(), ["components", Access.at(0), "name"], "ecto")
+    {:ok, _} = Inventory.record_snapshot(project, server())
+    {:ok, _} = Inventory.record_snapshot(project, same)
+
+    {:ok, view, _html} = live(build_conn(), ~p"/")
+
+    assert has_element?(view, "#dep-#{project.id}-ecto", "1.0.0")
+    assert has_element?(view, "#dep-#{project.id}-npm-ecto", "2.0.0")
   end
 end

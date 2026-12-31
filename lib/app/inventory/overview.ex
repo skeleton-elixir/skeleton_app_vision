@@ -185,7 +185,12 @@ defmodule App.Inventory.Overview do
     all =
       components
       |> Enum.map(fn c ->
-        hits = Map.get(by_package, c.name, [])
+        # The same name may exist in two ecosystems (`decimal` on Hex and on npm).
+        hits =
+          by_package
+          |> Map.get(c.name, [])
+          |> Enum.filter(&(is_nil(&1.ecosystem) or String.downcase(&1.ecosystem) == c.ecosystem))
+
         worst = hits |> Enum.map(& &1.severity) |> Enum.sort_by(&(-rank(&1))) |> List.first()
 
         %{

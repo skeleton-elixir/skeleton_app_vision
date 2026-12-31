@@ -1,7 +1,8 @@
 defmodule AppWeb.InventoryLive do
   @moduledoc """
   Inventory and risk panel, drawn as a subway map with the real data: each application
-  (per environment) has one line per ecosystem, each relevant component a station.
+  (per environment) has one line per ecosystem, each relevant component a station. The lines
+  of one application share its color and are drawn as one group: the first is solid, the others hollow.
   """
   use AppWeb, :live_view
 
@@ -13,8 +14,13 @@ defmodule AppWeb.InventoryLive do
   @map_w 1160
   @col_x0 270
   @col_w 92
-  @row_y0 62
-  @row_h 96
+  @row_y0 40
+  @row_h 106
+  # band behind a line: from above the badge to below a two-row station label
+  @band_top 36
+  @band_h 102
+  # characters that fit in one row of a station label
+  @label_chars 13
 
   @impl true
   def mount(_params, _session, socket) do
@@ -35,18 +41,18 @@ defmodule AppWeb.InventoryLive do
 
   @impl true
   def handle_params(_params, _uri, %{assigns: %{apps: []}} = socket) do
-    {:noreply, assign(socket, selected: nil, rows: [], links: [])}
+    {:noreply, assign(socket, selected: nil, groups: [], links: [])}
   end
 
   def handle_params(params, _uri, socket) do
     apps = socket.assigns.apps
     selected = Enum.find(apps, &(&1.id == params["app"])) || hd(apps)
-    {rows, links} = network(apps)
+    {groups, links} = network(apps)
 
     {:noreply,
      socket
      |> assign(:selected, selected)
-     |> assign(:rows, rows)
+     |> assign(:groups, groups)
      |> assign(:links, links)}
   end
 
@@ -88,7 +94,21 @@ defmodule AppWeb.InventoryLive do
         end
       end)
 
-    {rows, links}
+    groups =
+      rows
+      |> Enum.chunk_by(& &1.app.id)
+      |> Enum.map(fn [first | _] = rows ->
+        %{
+          app: first.app,
+          rows: rows,
+          y: first.y,
+          y_end: List.last(rows).y,
+          band_y: first.y - @band_top,
+          band_h: (length(rows) - 1) * @row_h + @band_h
+        }
+      end)
+
+    {groups, links}
   end
 
   # system, main runtime and the chosen dependencies (with a finding, or direct).
@@ -102,6 +122,7 @@ defmodule AppWeb.InventoryLive do
       col: 0,
       x: x(0),
       key: nil,
+      name: app.os.name,
       label: short_os(app.os.name),
       version: app.os.release,
       status: if(vulnerable?, do: :vulnerable, else: :ok),
@@ -116,7 +137,8 @@ defmodule AppWeb.InventoryLive do
                col: 1,
                x: x(1),
                key: nil,
-               label: name,
+               name: name,
+               label: label_rows(name),
                version: version,
                status: :ok,
                severity: nil
@@ -138,6 +160,7 @@ defmodule AppWeb.InventoryLive do
         col: col,
         x: x(col),
         key: "#{dep.ecosystem}:#{dep.name}",
+        name: dep.name,
         label: short(dep.name),
         version: dep.installed,
         status: dep.status,
@@ -164,6 +187,31 @@ defmodule AppWeb.InventoryLive do
   defp clip(name),
     do: if(String.length(name) > 19, do: String.slice(name, 0, 18) <> "…", else: name)
 
+  defp multiple_lines?(app), do: length(app.lines) > 1
+
+  # Text on the left of a line. The application name appears once, on its first line; the environment
+  # (when the name carries it) and the language go below, where they are not cut.
+  defp line_title(app, %{main?: true}), do: app |> base_name() |> clip()
+  defp line_title(_app, line), do: line.label
+
+  defp line_subtitle(app, %{main?: true} = line) do
+    [
+      if(base_name(app) != app.name, do: app.env),
+      if(multiple_lines?(app), do: line.label)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
+  defp line_subtitle(_app, _line), do: ""
+
+  defp base_name(app), do: String.replace_suffix(app.name, " · #{app.env}", "")
+
+  defp group_status(%{lines: [line]}), do: status_line(line)
+
+  defp group_status(app),
+    do: Enum.map_join(app.lines, "; ", &"#{&1.label}: #{status_line(&1)}")
+
   defp short_os(name) do
     name
     # "Alpine Linux v3.21" -> "Alpine": the version has its own line below.
@@ -175,14 +223,48 @@ defmodule AppWeb.InventoryLive do
 
   # width (in viewBox units) of the tag behind the station label
   defp label_w(st) do
+    longest = st.label |> Enum.map(&String.length/1) |> Enum.max()
     # Capped below the column width (@col_w), so neighbours never touch.
-    min(max(String.length(st.label) * 7.4, String.length(st.version) * 6.7) + 12, @col_w - 10)
+    min(max(longest * 7.2, String.length(st.version) * 6.7) + 12, @col_w - 6)
   end
+
+  defp label_h(st), do: 21 + 13 * length(st.label)
 
   defp short(name) do
     n = String.replace(name, ~r/^@[^\/]+\//, "")
     n = if n != "react-native", do: String.replace_prefix(n, "react-native-", ""), else: n
-    if String.length(n) > 11, do: String.slice(n, 0, 10) <> "…", else: n
+    label_rows(n)
+  end
+
+  # Station name in one or two rows, broken after a separator ("phoenix_live_" / "dashboard").
+  # Only what still does not fit is cut; the full name stays in the station's tooltip.
+  defp label_rows(name) do
+    if String.length(name) <= @label_chars do
+      [name]
+    else
+      {first, rest} =
+        ~r/[^-_.\/ ]*[-_.\/ ]?/
+        |> Regex.scan(name)
+        |> List.flatten()
+        |> Enum.reject(&(&1 == ""))
+        |> split_row("")
+
+      Enum.map(if(first == "", do: [rest], else: [first, rest]), &cut/1)
+    end
+  end
+
+  defp split_row([], row), do: {row, ""}
+
+  defp split_row([part | others] = parts, row) do
+    if String.length(row <> part) <= @label_chars,
+      do: split_row(others, row <> part),
+      else: {row, Enum.join(parts)}
+  end
+
+  defp cut(row) do
+    if String.length(row) > @label_chars,
+      do: String.slice(row, 0, @label_chars - 1) <> "…",
+      else: row
   end
 
   # ── derived data ────────────────────────────────────────────────────────
@@ -202,36 +284,45 @@ defmodule AppWeb.InventoryLive do
     }
   end
 
-  # Already sorted by Overview: findings first, then direct dependencies.
-  defp itinerary(deps), do: deps
+  # The dependencies split by line of the application, the line at highest risk first.
+  # Within a line they are already sorted by Overview: findings first, then direct dependencies.
+  defp itinerary(app) do
+    by_ecosystem = Enum.group_by(app.deps, & &1.ecosystem)
+
+    app.lines
+    |> Enum.map(&{&1, Map.get(by_ecosystem, &1.ecosystem, [])})
+    |> Enum.reject(fn {_line, deps} -> deps == [] end)
+    |> Enum.sort_by(fn {_line, [worst | _]} -> -Map.get(@severity_rank, worst.severity, -1) end)
+  end
+
+  defp dep_dom(app, %{main?: true}, dep), do: "dep-#{app.id}-#{dom_id(dep.name)}"
+  defp dep_dom(app, line, dep), do: "dep-#{app.id}-#{line.ecosystem}-#{dom_id(dep.name)}"
+
+  defp cve_line(app, cve), do: Enum.find(app.lines, hd(app.lines), &(cve in &1.cves))
 
   defp dom_id(name), do: String.replace(name, ~r/[^a-zA-Z0-9]+/, "-")
 
   defp status_line(%{cves: []}), do: gettext("Good service")
 
-  defp status_line(%{cves: cves}) do
-    [:critical, :high, :medium]
-    |> Enum.flat_map(fn sev ->
-      case count_sev(cves, sev) do
-        0 -> []
-        n -> ["#{n} #{sev_count_label(sev, n)}"]
-      end
-    end)
-    |> Enum.join(" · ")
+  defp status_line(%{cves: cves}),
+    do:
+      Enum.map_join(worst_counts(cves), " · ", fn {sev, n} ->
+        "#{n} #{sev_count_label(sev, n)}"
+      end)
+
+  # The three most severe levels present: what fits on the left of a line.
+  defp worst_counts(cves) do
+    [:critical, :high, :medium, :low, :info]
+    |> Enum.map(&{&1, count_sev(cves, &1)})
+    |> Enum.reject(fn {_sev, n} -> n == 0 end)
+    |> Enum.take(3)
   end
 
   defp sev_count_label(:critical, n), do: ngettext("critical", "critical", n)
   defp sev_count_label(:high, n), do: ngettext("high", "high", n)
   defp sev_count_label(:medium, n), do: ngettext("medium", "medium", n)
-
-  defp status_fill(%{cves: cves}) do
-    cond do
-      count_sev(cves, :critical) > 0 -> "fill-v-crit"
-      count_sev(cves, :high) > 0 -> "fill-v-high"
-      cves != [] -> "fill-v-med"
-      true -> "fill-v-ok"
-    end
-  end
+  defp sev_count_label(:low, n), do: ngettext("low", "low", n)
+  defp sev_count_label(:info, n), do: ngettext("info", "info", n)
 
   defp freshness(min), do: gettext("%{duration} ago", duration: duration(min))
 
@@ -318,6 +409,25 @@ defmodule AppWeb.InventoryLive do
           fill="none"
         />
     <% end %>
+    """
+  end
+
+  attr :line, :map, required: true
+  attr :class, :string, default: nil
+
+  # Same badge as on the map: solid on the application's first line, hollow on the others.
+  defp line_badge(assigns) do
+    ~H"""
+    <span class={[
+      "grid shrink-0 place-items-center rounded-full font-bold",
+      if(@line.main?,
+        do: "bg-(--lc) text-white",
+        else: "border-(--lc) border-[3px] bg-v-paper text-v-ink"
+      ),
+      @class
+    ]}>
+      {@line.mono}
+    </span>
     """
   end
 
@@ -442,104 +552,166 @@ defmodule AppWeb.InventoryLive do
               />
 
               <g
-                :for={row <- @rows}
-                id={"app-#{row.dom}"}
+                :for={group <- @groups}
+                id={"app-#{group.app.id}"}
                 class="v-row"
-                data-active={to_string(row.app.id == @selected.id)}
+                data-active={to_string(group.app.id == @selected.id)}
                 role="button"
                 tabindex="0"
                 aria-label={
                   gettext("Line %{name}: %{status}",
-                    name: "#{row.app.name} (#{row.line.label})",
-                    status: status_line(row.line)
+                    name: group.app.name,
+                    status: group_status(group.app)
                   )
                 }
-                aria-pressed={to_string(row.app.id == @selected.id)}
+                aria-pressed={to_string(group.app.id == @selected.id)}
                 phx-click="select"
                 phx-keyup="select"
                 phx-key="Enter"
-                phx-value-app={row.app.id}
+                phx-value-app={group.app.id}
               >
-                <rect x="0" y={row.y - 36} width={@map_w} height="92" rx="24" class="v-band" />
-                <rect x="0" y={row.y - 36} width={@map_w} height="92" rx="24" class="v-hover" />
-
-                <path
-                  d={"M 228 #{row.y} H #{@track_end}"}
-                  id={"track-#{row.dom}"}
-                  pathLength="1"
-                  class="v-track"
-                  style={"--r: #{row.i}"}
-                  stroke={line_color(row.app.color)}
-                  stroke-width={if(row.app.id == @selected.id, do: "14", else: "8")}
-                  stroke-linecap="round"
-                  fill="none"
+                <rect
+                  :for={class <- ["v-band", "v-hover"]}
+                  x="0"
+                  y={group.band_y}
+                  width={@map_w}
+                  height={group.band_h}
+                  rx="24"
+                  class={class}
                 />
 
-                <circle cx="24" cy={row.y} r="19" fill={line_color(row.app.color)} />
-                <text
-                  x="24"
-                  y={row.y}
-                  dy="0.35em"
-                  text-anchor="middle"
-                  fill="white"
-                  font-size="13"
-                  font-weight="700"
-                >
-                  {row.line.mono}
-                </text>
-                <text x="54" y={row.y - 4} class="fill-v-ink" font-size="17" font-weight="600">
-                  {clip(row.app.name)}
-                </text>
-                <text
-                  x="54"
-                  y={row.y + 15}
-                  class={status_fill(row.line)}
-                  font-size="13"
-                  font-weight="600"
-                >
-                  {status_line(row.line)}
-                </text>
+                <%!-- ties the badges of an application with several languages --%>
+                <path
+                  :if={multiple_lines?(group.app)}
+                  id={"trunk-#{group.app.id}"}
+                  d={"M 24 #{group.y} V #{group.y_end}"}
+                  stroke={line_color(group.app.color)}
+                  stroke-width="8"
+                />
 
-                <g
-                  :for={st <- row.stations}
-                  id={"st-#{row.dom}-#{st.col}"}
-                  class="v-station"
-                  style={"--r: #{row.i}; --c: #{st.col}"}
-                >
-                  <g transform={"translate(#{st.x} #{row.y})"}>
-                    <.marker status={st.status} severity={st.severity} reach={st[:reach]} />
-                  </g>
-                  <g class="v-lbl">
-                    <rect
-                      x={st.x - label_w(st) / 2}
-                      y={row.y + 17}
-                      width={label_w(st)}
-                      height="34"
-                      rx="7"
-                      class="fill-v-paper"
-                    />
-                    <text
-                      x={st.x}
-                      text-anchor="middle"
-                      style="paint-order: stroke; stroke: var(--color-v-paper); stroke-width: 7px; stroke-linejoin: round"
-                      y={row.y + 30}
-                      class="fill-v-ink"
-                      font-size="12.5"
-                      font-weight="600"
-                    >
-                      {st.label}
-                    </text>
-                    <text
-                      x={st.x}
-                      text-anchor="middle"
-                      style="paint-order: stroke; stroke: var(--color-v-paper); stroke-width: 7px; stroke-linejoin: round"
-                      y={row.y + 44}
-                      class="fill-v-muted"
-                      font-size="11"
-                      font-family="var(--font-v-mono)"
-                    >
-                      {st.version}
-                    </text>
+                <g :for={row <- group.rows} id={"line-#{row.dom}"}>
+                  <path
+                    d={"M 228 #{row.y} H #{@track_end}"}
+                    id={"track-#{row.dom}"}
+                    pathLength="1"
+                    class="v-track"
+                    style={"--r: #{row.i}"}
+                    stroke={line_color(row.app.color)}
+                    stroke-width={if(row.app.id == @selected.id, do: "14", else: "8")}
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                  <path
+                    :if={!row.line.main?}
+                    d={"M 228 #{row.y} H #{@track_end}"}
+                    pathLength="1"
+                    class="v-track stroke-v-paper"
+                    style={"--r: #{row.i}"}
+                    stroke-width={if(row.app.id == @selected.id, do: "6", else: "3")}
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+
+                  <circle
+                    cx="24"
+                    cy={row.y}
+                    r={if(row.line.main?, do: "19", else: "17")}
+                    fill={
+                      if(row.line.main?, do: line_color(row.app.color), else: "var(--color-v-paper)")
+                    }
+                    stroke={line_color(row.app.color)}
+                    stroke-width={if(row.line.main?, do: "0", else: "4")}
+                  />
+                  <text
+                    x="24"
+                    y={row.y}
+                    dy="0.35em"
+                    text-anchor="middle"
+                    class={if(row.line.main?, do: "fill-white", else: "fill-v-ink")}
+                    font-size="13"
+                    font-weight="700"
+                  >
+                    {row.line.mono}
+                  </text>
+
+                  <% subtitle = line_subtitle(row.app, row.line) %>
+                  <text
+                    x="54"
+                    y={row.y - if(subtitle == "", do: 4, else: 13)}
+                    class="fill-v-ink"
+                    font-size="17"
+                    font-weight="600"
+                  >
+                    {line_title(row.app, row.line)}
+                  </text>
+                  <text
+                    :if={subtitle != ""}
+                    x="54"
+                    y={row.y + 5}
+                    class="fill-v-muted"
+                    font-size="13"
+                    font-weight="500"
+                  >
+                    {subtitle}
+                  </text>
+                  <text
+                    x="54"
+                    y={row.y + if(subtitle == "", do: 15, else: 23)}
+                    class={if(row.line.cves == [], do: "fill-v-ok", else: "fill-v-ink")}
+                    font-size="13"
+                    font-weight="600"
+                  >
+                    <%= if row.line.cves == [] do %>
+                      {status_line(row.line)}
+                    <% else %>
+                      <tspan :for={{{sev, n}, i} <- Enum.with_index(worst_counts(row.line.cves))}>
+                        <tspan class={sev_fill(sev)} dx={if(i > 0, do: "5", else: "0")}>■</tspan>
+                        {n} {sev_count_label(sev, n)}
+                      </tspan>
+                    <% end %>
+                  </text>
+
+                  <g
+                    :for={st <- row.stations}
+                    id={"st-#{row.dom}-#{st.col}"}
+                    class="v-station"
+                    style={"--r: #{row.i}; --c: #{st.col}"}
+                  >
+                    <title>{st.name} {st.version}</title>
+                    <g transform={"translate(#{st.x} #{row.y})"}>
+                      <.marker status={st.status} severity={st.severity} reach={st[:reach]} />
+                    </g>
+                    <g class="v-lbl">
+                      <rect
+                        x={st.x - label_w(st) / 2}
+                        y={row.y + 15}
+                        width={label_w(st)}
+                        height={label_h(st)}
+                        rx="7"
+                        class="fill-v-paper"
+                      />
+                      <text
+                        :for={{text, i} <- Enum.with_index(st.label)}
+                        x={st.x}
+                        text-anchor="middle"
+                        y={row.y + 28 + i * 13}
+                        class="fill-v-ink"
+                        font-size="12"
+                        font-weight="600"
+                      >
+                        {text}
+                      </text>
+                      <text
+                        x={st.x}
+                        text-anchor="middle"
+                        y={row.y + 29 + length(st.label) * 13}
+                        class="fill-v-muted"
+                        font-size="11"
+                        font-family="var(--font-v-mono)"
+                      >
+                        {st.version}
+                      </text>
+                    </g>
                   </g>
                 </g>
               </g>
@@ -580,6 +752,18 @@ defmodule AppWeb.InventoryLive do
                 stroke-width="2.5"
               /></svg> {gettext("interchange: package used on two lines")}
             </li>
+            <li
+              :if={Enum.any?(@apps, &multiple_lines?/1)}
+              id="legend-languages"
+              class="flex items-center gap-2"
+            >
+              <svg viewBox="0 0 14 28" class="h-6 w-3" aria-hidden="true">
+                <path d="M7 6 V22" class="stroke-v-ink" stroke-width="3" />
+                <circle cx="7" cy="6" r="6" class="fill-v-ink" />
+                <circle cx="7" cy="21" r="4.75" class="fill-v-paper stroke-v-ink" stroke-width="2.5" />
+              </svg>
+              {gettext("linked lines: same application, one per language")}
+            </li>
             <li class="hidden basis-full sm:block">{gettext("Hover a line to see its stations")}</li>
           </ul>
         </section>
@@ -593,11 +777,17 @@ defmodule AppWeb.InventoryLive do
           <section aria-labelledby="detail-title" class="min-w-0 space-y-6">
             <div class="v-card p-6">
               <div class="flex items-center gap-4">
-                <span class="grid size-14 place-items-center rounded-full bg-(--lc) text-lg font-bold text-white">
-                  {hd(@selected.lines).mono}
-                </span>
-                <div>
-                  <h2 id="detail-title" class="text-3xl font-semibold">{@selected.name}</h2>
+                <div class="flex shrink-0 -space-x-2" aria-hidden="true">
+                  <.line_badge
+                    :for={line <- @selected.lines}
+                    line={line}
+                    class="size-11 text-base ring-3 ring-v-paper sm:size-14 sm:text-lg"
+                  />
+                </div>
+                <div class="min-w-0">
+                  <h2 id="detail-title" class="text-2xl font-semibold sm:text-3xl">
+                    {@selected.name}
+                  </h2>
                   <p class="text-sm text-v-muted">
                     {Enum.map_join(@selected.lines, " + ", & &1.label)} · {@selected.env} · {gettext(
                       "last report"
@@ -666,56 +856,75 @@ defmodule AppWeb.InventoryLive do
 
             <div class="v-card p-6">
               <.panel_title color={@lc}>{gettext("Itinerary, risk first")}</.panel_title>
-              <ol id="itinerary" class="ml-[10px] mt-5 border-l-[6px] border-(--lc)">
-                <li
-                  :for={dep <- itinerary(@selected.deps)}
-                  id={"dep-#{@selected.id}-#{dom_id(dep.name)}"}
-                  class="relative flex items-baseline gap-3 py-2.5 pl-8"
-                >
-                  <span
-                    :if={dep.status == :ok}
-                    class="absolute -left-[12px] top-[1.05rem] size-[18px] rounded-full border-[3px] border-v-ink bg-v-paper"
-                  ></span>
-                  <span
-                    :if={dep.status == :outdated}
-                    class="absolute -left-[12px] top-[1.05rem] size-[18px] rounded-full border-4 border-v-med bg-v-paper"
-                  ></span>
-                  <span
-                    :if={dep.status == :vulnerable}
-                    class={[
-                      "absolute -left-[13px] top-[0.95rem] grid size-5 place-items-center rounded-[5px] border-2 border-v-paper",
-                      sev_bg(dep.severity)
-                    ]}
+              <div id="itinerary">
+                <div :for={{line, deps} <- itinerary(@selected)} class="mt-5">
+                  <h4
+                    :if={multiple_lines?(@selected)}
+                    id={"itinerary-#{line.ecosystem}"}
+                    class="flex items-center gap-3 text-[15px] font-semibold"
                   >
-                    <.icon name="hero-x-mark-micro" class="size-3.5 text-white" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-medium">{dep.name}</span>
-                    <span :if={via_text(dep)} class="block text-xs text-v-muted">
-                      {via_text(dep)}
+                    <.line_badge line={line} class="-ml-[3px] size-8 text-xs" />
+                    {line.label}
+                    <span
+                      :if={@selected.deps_total == length(@selected.deps)}
+                      class="font-mono text-[13px] font-normal text-v-muted"
+                    >
+                      {length(deps)}
                     </span>
-                  </span>
-                  <span class="font-mono text-[13px] text-v-muted">
-                    {dep.installed}<span :if={dep.status != :ok} class="font-semibold text-v-ink"> → {dep.latest}</span>
-                  </span>
-                  <span
-                    :if={dep.severity}
-                    class={[
-                      "w-[4.6rem] rounded-md px-1.5 py-0.5 text-center text-[11px] font-bold uppercase tracking-wide",
-                      sev_chip(dep.severity)
-                    ]}
-                  >
-                    {sev_label(dep.severity)}
-                  </span>
+                  </h4>
+                  <ol class="ml-[10px] mt-3 border-l-[6px] border-(--lc)">
+                    <li
+                      :for={dep <- deps}
+                      id={dep_dom(@selected, line, dep)}
+                      class="relative flex items-baseline gap-x-3 py-2.5 pl-8 max-sm:flex-wrap"
+                    >
+                      <span
+                        :if={dep.status == :ok}
+                        class="absolute -left-[12px] top-[1.05rem] size-[18px] rounded-full border-[3px] border-v-ink bg-v-paper"
+                      ></span>
+                      <span
+                        :if={dep.status == :outdated}
+                        class="absolute -left-[12px] top-[1.05rem] size-[18px] rounded-full border-4 border-v-med bg-v-paper"
+                      ></span>
+                      <span
+                        :if={dep.status == :vulnerable}
+                        class={[
+                          "absolute -left-[13px] top-[0.95rem] grid size-5 place-items-center rounded-[5px] border-2 border-v-paper",
+                          sev_bg(dep.severity)
+                        ]}
+                      >
+                        <.icon name="hero-x-mark-micro" class="size-3.5 text-white" />
+                      </span>
+                      <%!-- on a phone the versions and the severity go below the name, instead of squeezing it --%>
+                      <span class={["min-w-0 flex-1", dep.severity && "max-sm:basis-full"]}>
+                        <span class="block truncate text-base font-medium">{dep.name}</span>
+                        <span :if={via_text(dep)} class="block text-xs text-v-muted">
+                          {via_text(dep)}
+                        </span>
+                      </span>
+                      <span class="font-mono text-[13px] text-v-muted">
+                        {dep.installed}<span :if={dep.status != :ok} class="font-semibold text-v-ink"> → {dep.latest}</span>
+                      </span>
+                      <span
+                        :if={dep.severity}
+                        class={[
+                          "w-[4.6rem] rounded-md px-1.5 py-0.5 text-center text-[11px] font-bold uppercase tracking-wide",
+                          sev_chip(dep.severity)
+                        ]}
+                      >
+                        {sev_label(dep.severity)}
+                      </span>
 
-                  <span
-                    :if={dep.status == :ok}
-                    class="w-[4.6rem] text-center text-[11px] uppercase tracking-wide text-v-muted/60"
-                  >
-                    {gettext("up to date")}
-                  </span>
-                </li>
-              </ol>
+                      <span
+                        :if={dep.status == :ok}
+                        class="w-[4.6rem] text-center text-[11px] uppercase tracking-wide text-v-muted max-sm:sr-only"
+                      >
+                        {gettext("up to date")}
+                      </span>
+                    </li>
+                  </ol>
+                </div>
+              </div>
               <p
                 :if={@selected.deps_total > length(@selected.deps)}
                 id="deps-more"
@@ -780,7 +989,9 @@ defmodule AppWeb.InventoryLive do
                       {sev_label(cve.severity)}
                     </span>
                     <span class="font-mono text-[15px] font-semibold">{cve.advisory}</span>
-                    <span class="text-sm text-v-muted">{cve.package}</span>
+                    <span class="text-sm text-v-muted">
+                      {cve.package}<span :if={multiple_lines?(@selected)}> · {cve_line(@selected, cve).label}</span>
+                    </span>
                   </div>
                   <p class="mt-2 line-clamp-2 text-[15px] leading-snug" title={cve.summary}>
                     {cve.summary}
