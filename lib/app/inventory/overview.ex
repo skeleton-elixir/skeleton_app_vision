@@ -109,12 +109,56 @@ defmodule App.Inventory.Overview do
       },
       deps: deps.listed,
       deps_total: length(lib_components),
-      stations: stations(deps.all, popularity),
+      lines: lines(stack(project.stack), lib_components, deps.all, cves, popularity),
       cves: cves,
       findings: reports(cves),
       color: 0
     }
   end
+
+  # One map line per ecosystem of the application (Elixir packages, npm packages...). The first one is
+  # the application's own stack: it carries the system, the runtime and whatever fits no other line.
+  defp lines(stack, components, deps, cves, popularity) do
+    own = if stack == :elixir, do: "hex", else: "npm"
+
+    [main | others] =
+      case components |> Enum.map(& &1.ecosystem) |> Enum.uniq() do
+        [] -> [own]
+        list -> Enum.sort_by(list, &{&1 != own, &1})
+      end
+
+    for ecosystem <- [main | others] do
+      main? = ecosystem == main
+
+      %{
+        ecosystem: ecosystem,
+        main?: main?,
+        mono: mono(ecosystem, stack),
+        label: language(ecosystem, stack),
+        stations: deps |> Enum.filter(&(&1.ecosystem == ecosystem)) |> stations(popularity),
+        cves:
+          Enum.filter(cves, fn cve ->
+            cve.ecosystem == ecosystem or (main? and cve.ecosystem not in others)
+          end)
+      }
+    end
+  end
+
+  defp mono("hex", _), do: "Ex"
+  defp mono("npm", :react), do: "Re"
+  defp mono("npm", :react_native), do: "RN"
+  defp mono("npm", _), do: "JS"
+  defp mono("pypi", _), do: "Py"
+  defp mono("rubygems", _), do: "Rb"
+  defp mono(other, _), do: other |> String.slice(0, 2) |> String.capitalize()
+
+  defp language("hex", _), do: "Elixir"
+  defp language("npm", :react), do: "React"
+  defp language("npm", :react_native), do: "React Native"
+  defp language("npm", _), do: "JavaScript"
+  defp language("pypi", _), do: "Python"
+  defp language("rubygems", _), do: "Ruby"
+  defp language(other, _), do: other
 
   # With more than one environment of the same application, the name carries the environment.
   defp label(project, per_source) do
@@ -146,6 +190,7 @@ defmodule App.Inventory.Overview do
 
         %{
           name: c.name,
+          ecosystem: c.ecosystem,
           installed: c.version,
           latest: hits |> Enum.map(& &1.fixed_in) |> Enum.find(& &1) || c.version,
           severity: worst,

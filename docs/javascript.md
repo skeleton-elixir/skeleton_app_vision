@@ -12,6 +12,14 @@ Vite…) and for React Native (Expo or not).
 > (website or store app): anyone who downloads it can extract the token and record a fake inventory. So the
 > command runs on the build machine, and the token stays a **CI secret**.
 
+## Same application, more than one language
+
+An Elixir application with npm packages (Phoenix `assets/`) is **one application with one token**: run this
+command in `assets/` with the same token and environment the Elixir lib uses. The server keeps the last report
+of each lib and shows their sum, one map line per language. Operating system and runtime come from the lib that
+runs inside the application, not from the build machine. A lib that stops reporting keeps its last packages;
+delete the application (or environment) to start over.
+
 **1. Install** (in the application's project):
 
 ```

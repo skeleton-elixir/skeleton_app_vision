@@ -21,7 +21,7 @@ defmodule AppWeb.IngestController do
         |> json(%{
           status: status,
           environment: project.environment,
-          fingerprint: snapshot.fingerprint
+          fingerprint: snapshot.reported_fingerprint
         })
 
       {:error, :too_many_environments} ->

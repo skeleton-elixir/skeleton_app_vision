@@ -10,6 +10,8 @@ defmodule App.Inventory.Snapshot do
 
   schema "snapshots" do
     field :fingerprint, :string
+    # What the lib that has just reported said (heartbeat); differs when several libs are summed.
+    field :reported_fingerprint, :string, virtual: true
     field :lib_name, :string
     field :lib_version, :string
     field :started_at, :utc_datetime

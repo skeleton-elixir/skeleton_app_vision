@@ -12,6 +12,14 @@ não).
 > ou app de loja): quem baixa consegue extraí-lo e gravar inventário falso. Por isso o comando roda na
 > máquina de build, e o token fica como **segredo do CI**.
 
+## Mesma aplicação, mais de uma linguagem
+
+Uma aplicação Elixir com pacotes npm (o `assets/` do Phoenix) é **uma aplicação com um token só**: rode este
+comando dentro de `assets/` com o mesmo token e o mesmo ambiente que a lib Elixir usa. O servidor guarda o
+último envio de cada lib e mostra a soma, com uma linha no mapa por linguagem. Sistema operacional e runtime vêm
+da lib que roda dentro da aplicação, não da máquina de build. Uma lib que para de enviar mantém os últimos
+pacotes; exclua a aplicação (ou o ambiente) para começar de novo.
+
 **1. Instale** (no projeto da aplicação):
 
 ```

@@ -5,7 +5,7 @@ defmodule App.Inventory do
   """
   import Ecto.Query
 
-  alias App.Inventory.{Component, Fingerprint, History, Payload, Project, Snapshot, Source}
+  alias App.Inventory.{Component, Fingerprint, History, Parts, Payload, Project, Snapshot, Source}
   alias App.Repo
 
   @token_prefix "avt_"
@@ -179,18 +179,21 @@ defmodule App.Inventory do
   end
 
   defp do_record(project, payload) do
-    fingerprint = Fingerprint.compute(payload)
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     Repo.transaction(fn ->
+      # Read again: the struct received may be from before an earlier report.
+      current = Repo.get!(Project, project.id)
+      {payload, reported} = Parts.merge(current, payload)
+      fingerprint = Fingerprint.compute(payload)
+
       {snapshot, status} =
         case Repo.get_by(Snapshot, project_id: project.id, fingerprint: fingerprint) do
           nil -> {insert_snapshot(project, payload, fingerprint, now), :new}
           existing -> {touch_snapshot(existing, payload, now), :unchanged}
         end
 
-      # Read again: the struct received may be from before an earlier report.
-      previous_id = Repo.get!(Project, project.id).current_snapshot_id
+      previous_id = current.current_snapshot_id
 
       # Freeze the outgoing version before anything is reconciled against the new one.
       if previous_id != snapshot.id, do: History.capture(project, previous_id)
@@ -206,7 +209,8 @@ defmodule App.Inventory do
       )
       |> Repo.update!()
 
-      {snapshot, status}
+      # The lib sends this back in its heartbeat: it is what that lib said, not the sum.
+      {%{snapshot | reported_fingerprint: reported}, status}
     end)
     |> tap(fn
       {:ok, _} -> History.prune(project)
@@ -264,7 +268,11 @@ defmodule App.Inventory do
         )
       end
 
-    if is_binary(fingerprint) and fingerprint == current, do: :ok, else: :resend
+    known? =
+      is_binary(fingerprint) and
+        (fingerprint == current or Parts.known?(project, fingerprint))
+
+    if known?, do: :ok, else: :resend
   end
 
   @doc """

@@ -1,7 +1,7 @@
 defmodule AppWeb.InventoryLive do
   @moduledoc """
   Inventory and risk panel, drawn as a subway map with the real data: each application
-  (per environment) is a line, each relevant component a station.
+  (per environment) has one line per ecosystem, each relevant component a station.
   """
   use AppWeb, :live_view
 
@@ -28,7 +28,7 @@ defmodule AppWeb.InventoryLive do
      |> assign(:mcp_endpoint, Overview.mcp_endpoint())
      |> assign(:mcp_version, Overview.mcp_version())
      |> assign(:map_w, @map_w)
-     |> assign(:map_h, y(max(length(apps), 1) - 1) + 70)
+     |> assign(:map_h, y(max(line_count(apps), 1) - 1) + 70)
      |> assign(:track_end, x(9) + 40)
      |> assign(:animate?, true)}
   end
@@ -63,11 +63,17 @@ defmodule AppWeb.InventoryLive do
   defp x(col), do: @col_x0 + col * @col_w
   defp y(row), do: @row_y0 + row * @row_h
 
+  defp line_count(apps), do: apps |> Enum.map(&length(&1.lines)) |> Enum.sum()
+
   defp network(apps) do
     rows =
       apps
+      |> Enum.flat_map(fn app -> Enum.map(app.lines, &{app, &1}) end)
       |> Enum.with_index()
-      |> Enum.map(fn {app, i} -> %{app: app, i: i, y: y(i), stations: stations(app)} end)
+      |> Enum.map(fn {{app, line}, i} ->
+        dom = if line.main?, do: app.id, else: "#{app.id}-#{line.ecosystem}"
+        %{app: app, line: line, dom: dom, i: i, y: y(i), stations: stations(app, line)}
+      end)
 
     links =
       rows
@@ -85,8 +91,11 @@ defmodule AppWeb.InventoryLive do
     {rows, links}
   end
 
-  # system, main runtime and the chosen dependencies (with a finding, or direct)
-  defp stations(app) do
+  # system, main runtime and the chosen dependencies (with a finding, or direct).
+  # The other lines of an application carry only their dependencies.
+  defp stations(_app, %{main?: false} = line), do: dep_stations(line.stations, 0)
+
+  defp stations(app, line) do
     vulnerable? = app.os.status == :vulnerable
 
     os = %{
@@ -118,23 +127,24 @@ defmodule AppWeb.InventoryLive do
           {[], 1}
       end
 
-    deps =
-      app.stations
-      |> Enum.with_index(first_dep)
-      |> Enum.map(fn {dep, col} ->
-        %{
-          col: col,
-          x: x(col),
-          key: dep.name,
-          label: short(dep.name),
-          version: dep.installed,
-          status: dep.status,
-          severity: dep.severity,
-          reach: dep.reach
-        }
-      end)
+    [os | runtime] ++ dep_stations(line.stations, first_dep)
+  end
 
-    [os | runtime] ++ deps
+  defp dep_stations(deps, first_col) do
+    deps
+    |> Enum.with_index(first_col)
+    |> Enum.map(fn {dep, col} ->
+      %{
+        col: col,
+        x: x(col),
+        key: "#{dep.ecosystem}:#{dep.name}",
+        label: short(dep.name),
+        version: dep.installed,
+        status: dep.status,
+        severity: dep.severity,
+        reach: dep.reach
+      }
+    end)
   end
 
   defp sort_cves(cves) do
@@ -234,14 +244,6 @@ defmodule AppWeb.InventoryLive do
   @line_colors ~w(api billing web admin mobile)
   defp line_color(i) when is_integer(i),
     do: "var(--color-v-line-#{Enum.at(@line_colors, rem(i, length(@line_colors)))})"
-
-  defp stack_mono(:elixir), do: "Ex"
-  defp stack_mono(:react), do: "Re"
-  defp stack_mono(:react_native), do: "RN"
-
-  defp stack_label(:elixir), do: "Elixir"
-  defp stack_label(:react), do: "React"
-  defp stack_label(:react_native), do: "React Native"
 
   defp sev_label(:critical), do: gettext("Critical")
   defp sev_label(:high), do: gettext("High")
@@ -441,13 +443,16 @@ defmodule AppWeb.InventoryLive do
 
               <g
                 :for={row <- @rows}
-                id={"app-#{row.app.id}"}
+                id={"app-#{row.dom}"}
                 class="v-row"
                 data-active={to_string(row.app.id == @selected.id)}
                 role="button"
                 tabindex="0"
                 aria-label={
-                  gettext("Line %{name}: %{status}", name: row.app.name, status: status_line(row.app))
+                  gettext("Line %{name}: %{status}",
+                    name: "#{row.app.name} (#{row.line.label})",
+                    status: status_line(row.line)
+                  )
                 }
                 aria-pressed={to_string(row.app.id == @selected.id)}
                 phx-click="select"
@@ -460,7 +465,7 @@ defmodule AppWeb.InventoryLive do
 
                 <path
                   d={"M 228 #{row.y} H #{@track_end}"}
-                  id={"track-#{row.app.id}"}
+                  id={"track-#{row.dom}"}
                   pathLength="1"
                   class="v-track"
                   style={"--r: #{row.i}"}
@@ -480,7 +485,7 @@ defmodule AppWeb.InventoryLive do
                   font-size="13"
                   font-weight="700"
                 >
-                  {stack_mono(row.app.stack)}
+                  {row.line.mono}
                 </text>
                 <text x="54" y={row.y - 4} class="fill-v-ink" font-size="17" font-weight="600">
                   {clip(row.app.name)}
@@ -488,16 +493,16 @@ defmodule AppWeb.InventoryLive do
                 <text
                   x="54"
                   y={row.y + 15}
-                  class={status_fill(row.app)}
+                  class={status_fill(row.line)}
                   font-size="13"
                   font-weight="600"
                 >
-                  {status_line(row.app)}
+                  {status_line(row.line)}
                 </text>
 
                 <g
                   :for={st <- row.stations}
-                  id={"st-#{row.app.id}-#{st.col}"}
+                  id={"st-#{row.dom}-#{st.col}"}
                   class="v-station"
                   style={"--r: #{row.i}; --c: #{st.col}"}
                 >
@@ -589,14 +594,14 @@ defmodule AppWeb.InventoryLive do
             <div class="v-card p-6">
               <div class="flex items-center gap-4">
                 <span class="grid size-14 place-items-center rounded-full bg-(--lc) text-lg font-bold text-white">
-                  {stack_mono(@selected.stack)}
+                  {hd(@selected.lines).mono}
                 </span>
                 <div>
                   <h2 id="detail-title" class="text-3xl font-semibold">{@selected.name}</h2>
                   <p class="text-sm text-v-muted">
-                    {stack_label(@selected.stack)} · {@selected.env} · {gettext("last report")} {freshness(
-                      @selected.reported_min
-                    )}
+                    {Enum.map_join(@selected.lines, " + ", & &1.label)} · {@selected.env} · {gettext(
+                      "last report"
+                    )} {freshness(@selected.reported_min)}
                     <span :if={@selected.git_sha} id="git-sha">
                       ·
                       <a
