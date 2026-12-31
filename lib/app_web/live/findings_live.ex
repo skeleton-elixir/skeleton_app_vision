@@ -88,9 +88,9 @@ defmodule AppWeb.FindingsLive do
   defp sev_chip("medium"), do: "bg-v-med text-v-ink"
   defp sev_chip(_), do: "bg-v-sunk text-v-ink"
 
-  defp reach_label("reachable"), do: gettext("Reachable")
-  defp reach_label("unreachable"), do: gettext("No call path")
-  defp reach_label(_), do: gettext("Not analyzed")
+  defp reach_atom("reachable"), do: :reachable
+  defp reach_atom("unreachable"), do: :unreachable
+  defp reach_atom(_), do: :unknown
 
   defp resolution_text("auto_version_changed"),
     do: gettext("The application was deployed with the fixed version.")
@@ -188,9 +188,6 @@ defmodule AppWeb.FindingsLive do
               </p>
 
               <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-v-muted">
-                <span class="rounded-md bg-v-sunk px-2 py-0.5 font-semibold">{reach_label(
-                  f.reachability
-                )}</span>
                 <span :if={f.origin == "agent"}>{gettext("Analyzed by %{agent}", agent: f.reported_by)}</span>
                 <span :if={f.origin == "osv"} id={"#{dom_id}-osv"}>{gettext(
                   "Official advisory (osv.dev)"
@@ -203,6 +200,13 @@ defmodule AppWeb.FindingsLive do
                 </span>
                 <span>{gettext("Reported %{at}", at: ago(f.first_reported_at))}</span>
               </p>
+
+              <.impact
+                :if={App.Findings.Finding.analyzed?(f)}
+                id={"#{dom_id}-impact"}
+                reach={reach_atom(f.reachability)}
+                class="mt-3"
+              />
 
               <.ask_ai
                 :if={f.status == "open" and !App.Findings.Finding.analyzed?(f)}

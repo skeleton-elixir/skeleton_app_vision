@@ -158,4 +158,47 @@ defmodule AppWeb.VisionComponents do
     </p>
     """
   end
+
+  @doc "What the analysis means for the person, instead of a reachability tag."
+  attr :id, :string, default: nil
+  attr :reach, :atom, required: true, values: [:reachable, :unreachable, :unknown]
+  attr :class, :string, default: nil
+
+  def impact(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={[
+        "min-w-0 basis-full rounded-xl px-3 py-2 text-sm",
+        if(@reach == :reachable, do: "bg-v-crit/10", else: "bg-v-sunk"),
+        @class
+      ]}
+    >
+      <p class="font-semibold">{impact_title(@reach)}</p>
+      <p class="text-v-muted">{impact_text(@reach)}</p>
+    </div>
+    """
+  end
+
+  defp impact_title(:reachable), do: gettext("Affects your application")
+  defp impact_title(:unreachable), do: gettext("Does not affect current use")
+  defp impact_title(:unknown), do: gettext("Impact not confirmed")
+
+  defp impact_text(:reachable),
+    do:
+      gettext(
+        "According to the analysis, the vulnerable code runs in your application. Update it."
+      )
+
+  defp impact_text(:unreachable),
+    do:
+      gettext(
+        "According to the analysis, your application never runs the vulnerable code. Update when convenient."
+      )
+
+  defp impact_text(:unknown),
+    do:
+      gettext(
+        "The analysis could not tell whether the vulnerable code runs. Treat it as if it does."
+      )
 end

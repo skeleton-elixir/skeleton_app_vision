@@ -366,13 +366,6 @@ defmodule AppWeb.InventoryLive do
   defp sev_stroke(:medium), do: "stroke-v-med"
   defp sev_stroke(_), do: "stroke-v-muted"
 
-  defp reach_label(:reachable), do: gettext("Reachable")
-  defp reach_label(:unreachable), do: gettext("No call path")
-  defp reach_label(:unknown), do: gettext("Not analyzed")
-
-  defp reach_chip(:reachable), do: "bg-v-ink text-v-paper"
-  defp reach_chip(_), do: "bg-v-sunk text-v-muted"
-
   # ── components ──────────────────────────────────────────────────────────
 
   attr :status, :atom, required: true
@@ -734,13 +727,13 @@ defmodule AppWeb.InventoryLive do
               <svg viewBox="-12 -12 24 24" class="size-5" aria-hidden="true"><.marker
                 status={:vulnerable}
                 severity={:high}
-              /></svg> {gettext("CVE in the call path")}
+              /></svg> {gettext("vulnerability to fix or still to analyze")}
             </li>
             <li class="flex items-center gap-2">
               <svg viewBox="-12 -12 24 24" class="size-5" aria-hidden="true">
                 <.marker status={:vulnerable} severity={:high} reach={:unreachable} />
               </svg>
-              {gettext("CVE without a call path")}
+              {gettext("vulnerability that does not affect current use")}
             </li>
             <li class="flex items-center gap-2">
               <svg viewBox="0 0 16 28" class="h-5 w-3" aria-hidden="true"><rect
@@ -1023,12 +1016,7 @@ defmodule AppWeb.InventoryLive do
                     </span>
                   </p>
                   <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span class={[
-                      "rounded-md px-2 py-0.5 text-xs font-semibold",
-                      reach_chip(cve.reach)
-                    ]}>
-                      {reach_label(cve.reach)}
-                    </span>
+                    <.impact :if={cve.analyzed?} id={"cve-#{cve.id}-impact"} reach={cve.reach} />
                     <details :if={cve.analyzed?} class="min-w-0 basis-full text-sm">
                       <summary class="cursor-pointer text-v-muted hover:text-v-ink">
                         {gettext("See analysis")}

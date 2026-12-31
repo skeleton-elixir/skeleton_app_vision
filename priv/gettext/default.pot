@@ -22,7 +22,7 @@ msgstr ""
 msgid "%Y-%m-%d %H:%M UTC"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:491
+#: lib/app_web/live/inventory_live.ex:484
 #, elixir-autogen, elixir-format
 msgid "%{count} active agent"
 msgid_plural "%{count} active agents"
@@ -73,7 +73,7 @@ msgid_plural "%{count} new findings in %{label}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/app_web/live/inventory_live.ex:510
+#: lib/app_web/live/inventory_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "%{count} vulnerability in %{hit} of %{apps} applications"
 msgid_plural "%{count} vulnerabilities in %{hit} of %{apps} applications"
@@ -140,7 +140,7 @@ msgstr ""
 msgid "AI access (MCP)"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1080
+#: lib/app_web/live/inventory_live.ex:1068
 #, elixir-autogen, elixir-format
 msgid "AI agents"
 msgstr ""
@@ -170,17 +170,17 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:945
+#: lib/app_web/live/inventory_live.ex:938
 #, elixir-autogen, elixir-format
 msgid "Advisories and agent report"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:953
+#: lib/app_web/live/inventory_live.ex:946
 #, elixir-autogen, elixir-format
 msgid "Agent report · via MCP"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1084
+#: lib/app_web/live/inventory_live.ex:1072
 #, elixir-autogen, elixir-format
 msgid "Agents connected via MCP"
 msgstr ""
@@ -221,12 +221,12 @@ msgstr ""
 msgid "Analysis not run yet"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:194
+#: lib/app_web/live/findings_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "Analyzed by %{agent}"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1086
+#: lib/app_web/live/inventory_live.ex:1074
 #, elixir-autogen, elixir-format
 msgid "Any compatible agent reads the inventory and reports back what is wrong and how to fix it."
 msgstr ""
@@ -256,7 +256,7 @@ msgstr ""
 msgid "Application network"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:542
+#: lib/app_web/live/inventory_live.ex:535
 #, elixir-autogen, elixir-format
 msgid "Application network map"
 msgstr ""
@@ -287,19 +287,9 @@ msgstr ""
 msgid "CI secret (never in the app code)"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:843
+#: lib/app_web/live/inventory_live.ex:836
 #, elixir-autogen, elixir-format
 msgid "CVE in the base image"
-msgstr ""
-
-#: lib/app_web/live/inventory_live.ex:737
-#, elixir-autogen, elixir-format
-msgid "CVE in the call path"
-msgstr ""
-
-#: lib/app_web/live/inventory_live.ex:743
-#, elixir-autogen, elixir-format
-msgid "CVE without a call path"
 msgstr ""
 
 #: lib/app_web/live/tokens_live.ex:213
@@ -354,7 +344,7 @@ msgstr ""
 msgid "Create and generate token"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:466
+#: lib/app_web/live/inventory_live.ex:459
 #, elixir-autogen, elixir-format
 msgid "Create the first application"
 msgstr ""
@@ -371,7 +361,7 @@ msgstr ""
 msgid "Cursor and clients with URL + headers (mcp.json)"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:822
+#: lib/app_web/live/inventory_live.ex:815
 #, elixir-autogen, elixir-format
 msgid "Data may be out of date."
 msgstr ""
@@ -455,7 +445,7 @@ msgstr ""
 msgid "Good service"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1071
+#: lib/app_web/live/inventory_live.ex:1059
 #, elixir-autogen, elixir-format
 msgid "Good service: no known vulnerability on this line."
 msgstr ""
@@ -480,7 +470,7 @@ msgstr ""
 msgid "Hours without reporting before alerting"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:768
+#: lib/app_web/live/inventory_live.ex:761
 #, elixir-autogen, elixir-format
 msgid "Hover a line to see its stations"
 msgstr ""
@@ -490,7 +480,7 @@ msgstr ""
 msgid "How to configure an AI (examples)"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:231
+#: lib/app_web/live/findings_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "How to fix"
 msgstr ""
@@ -557,7 +547,7 @@ msgstr ""
 msgid "It will see the dependencies, versions and security findings of"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:859
+#: lib/app_web/live/inventory_live.ex:852
 #, elixir-autogen, elixir-format
 msgid "Itinerary, risk first"
 msgstr ""
@@ -567,7 +557,7 @@ msgstr ""
 msgid "Last used:"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:563
+#: lib/app_web/live/inventory_live.ex:556
 #, elixir-autogen, elixir-format
 msgid "Line %{name}: %{status}"
 msgstr ""
@@ -606,7 +596,7 @@ msgstr ""
 msgid "Name (so you can recognize it)"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:533
+#: lib/app_web/live/inventory_live.ex:526
 #, elixir-autogen, elixir-format
 msgid "Network map"
 msgstr ""
@@ -616,7 +606,7 @@ msgstr ""
 msgid "New token for"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1091
+#: lib/app_web/live/inventory_live.ex:1079
 #, elixir-autogen, elixir-format
 msgid "No AI access created yet. Create one in"
 msgstr ""
@@ -626,7 +616,7 @@ msgstr ""
 msgid "No AI access created."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:455
+#: lib/app_web/live/inventory_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "No application has reported yet"
 msgstr ""
@@ -634,12 +624,6 @@ msgstr ""
 #: lib/app_web/live/tokens_live.ex:407
 #, elixir-autogen, elixir-format
 msgid "No application registered yet."
-msgstr ""
-
-#: lib/app_web/live/findings_live.ex:92
-#: lib/app_web/live/inventory_live.ex:370
-#, elixir-autogen, elixir-format
-msgid "No call path"
 msgstr ""
 
 #: lib/app_web/live/findings_live.ex:78
@@ -662,7 +646,7 @@ msgstr ""
 msgid "No fixed version has been published yet."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1022
+#: lib/app_web/live/inventory_live.ex:1015
 #, elixir-autogen, elixir-format
 msgid "No fixed version published for this release."
 msgstr ""
@@ -687,18 +671,12 @@ msgstr ""
 msgid "No webhook configured: there are no alerts."
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:93
-#: lib/app_web/live/inventory_live.ex:371
-#, elixir-autogen, elixir-format
-msgid "Not analyzed"
-msgstr ""
-
 #: lib/app_web/live/findings_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Official advisories (osv.dev), what the AIs found and what was copied to other applications with the same package. A finding only becomes"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:195
+#: lib/app_web/live/findings_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Official advisory (osv.dev)"
 msgstr ""
@@ -714,7 +692,7 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:835
+#: lib/app_web/live/inventory_live.ex:828
 #, elixir-autogen, elixir-format
 msgid "Operating system"
 msgstr ""
@@ -729,16 +707,10 @@ msgstr ""
 msgid "Permission"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:199
-#: lib/app_web/live/inventory_live.ex:1005
+#: lib/app_web/live/findings_live.ex:196
+#: lib/app_web/live/inventory_live.ex:998
 #, elixir-autogen, elixir-format
 msgid "Propagated from"
-msgstr ""
-
-#: lib/app_web/live/findings_live.ex:91
-#: lib/app_web/live/inventory_live.ex:369
-#, elixir-autogen, elixir-format
-msgid "Reachable"
 msgstr ""
 
 #: lib/app_web/live/tokens_live.ex:585
@@ -771,7 +743,7 @@ msgstr ""
 msgid "Removed"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:257
+#: lib/app_web/live/findings_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Reopen"
 msgstr ""
@@ -786,7 +758,7 @@ msgstr ""
 msgid "Replace the webhook (leave blank to keep it)"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:204
+#: lib/app_web/live/findings_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "Reported %{at}"
 msgstr ""
@@ -856,7 +828,7 @@ msgstr ""
 msgid "Security findings"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1034
+#: lib/app_web/live/inventory_live.ex:1022
 #, elixir-autogen, elixir-format
 msgid "See analysis"
 msgstr ""
@@ -892,17 +864,17 @@ msgstr ""
 msgid "Settings saved."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1061
+#: lib/app_web/live/inventory_live.ex:1049
 #, elixir-autogen, elixir-format
 msgid "Show %{count} more"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1063
+#: lib/app_web/live/inventory_live.ex:1051
 #, elixir-autogen, elixir-format
 msgid "Show less"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:934
+#: lib/app_web/live/inventory_live.ex:927
 #, elixir-autogen, elixir-format
 msgid "Showing %{shown} of %{total} dependencies (findings and direct ones first). The full list is available over MCP."
 msgstr ""
@@ -923,7 +895,7 @@ msgstr ""
 msgid "Solution (written by AI, review before running)"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:222
+#: lib/app_web/live/findings_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "Solution recorded by %{agent}"
 msgstr ""
@@ -933,12 +905,12 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:1009
+#: lib/app_web/live/inventory_live.ex:1002
 #, elixir-autogen, elixir-format
 msgid "Still to be confirmed in this application's code."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:831
+#: lib/app_web/live/inventory_live.ex:824
 #, elixir-autogen, elixir-format
 msgid "System and runtime"
 msgstr ""
@@ -968,7 +940,7 @@ msgstr ""
 msgid "The installed version is no longer covered by the advisory."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:457
+#: lib/app_web/live/inventory_live.ex:450
 #, elixir-autogen, elixir-format
 msgid "The map is drawn from what the libs send. Register the first application, copy the token and deploy the application with the lib installed: it shows up here on its own."
 msgstr ""
@@ -1008,7 +980,7 @@ msgstr ""
 msgid "The version went from %{from} to %{to}."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:823
+#: lib/app_web/live/inventory_live.ex:816
 #, elixir-autogen, elixir-format
 msgid "This line has not reported for %{duration}; the inventory may not reflect production."
 msgstr ""
@@ -1085,7 +1057,7 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:976
+#: lib/app_web/live/inventory_live.ex:969
 #, elixir-autogen, elixir-format
 msgid "Vulnerabilities"
 msgstr ""
@@ -1209,7 +1181,7 @@ msgid "edit repository"
 msgstr ""
 
 #: lib/app_web/live/findings_live.ex:186
-#: lib/app_web/live/inventory_live.ex:1017
+#: lib/app_web/live/inventory_live.ex:1010
 #, elixir-autogen, elixir-format
 msgid "fixed version"
 msgstr ""
@@ -1236,7 +1208,7 @@ msgstr ""
 msgid "in the base image (Dockerfile), in .tool-versions and in CI; then rebuild and publish."
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:754
+#: lib/app_web/live/inventory_live.ex:747
 #, elixir-autogen, elixir-format
 msgid "interchange: package used on two lines"
 msgstr ""
@@ -1271,7 +1243,7 @@ msgstr ""
 msgid "just now"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:793
+#: lib/app_web/live/inventory_live.ex:786
 #, elixir-autogen, elixir-format
 msgid "last report"
 msgstr ""
@@ -1365,8 +1337,8 @@ msgid "revoked"
 msgstr ""
 
 #: lib/app/findings.ex:427
-#: lib/app_web/live/findings_live.ex:201
-#: lib/app_web/live/inventory_live.ex:1008
+#: lib/app_web/live/findings_live.ex:198
+#: lib/app_web/live/inventory_live.ex:1001
 #, elixir-autogen, elixir-format
 msgid "same version"
 msgstr ""
@@ -1411,14 +1383,14 @@ msgstr ""
 msgid "to clients that support skills over MCP, and the tools"
 msgstr ""
 
-#: lib/app_web/live/inventory_live.ex:731
-#: lib/app_web/live/inventory_live.ex:923
+#: lib/app_web/live/inventory_live.ex:724
+#: lib/app_web/live/inventory_live.ex:916
 #, elixir-autogen, elixir-format
 msgid "up to date"
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:202
-#: lib/app_web/live/inventory_live.ex:1009
+#: lib/app_web/live/findings_live.ex:199
+#: lib/app_web/live/inventory_live.ex:1002
 #, elixir-autogen, elixir-format
 msgid "version probably affected"
 msgstr ""
@@ -1454,7 +1426,7 @@ msgstr ""
 msgid "with the token of the access you created."
 msgstr ""
 
-#: lib/app_web/live/findings_live.ex:223
+#: lib/app_web/live/findings_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "written by AI, check it before running"
 msgstr ""
@@ -1551,7 +1523,7 @@ msgid_plural "info"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/app_web/live/inventory_live.ex:766
+#: lib/app_web/live/inventory_live.ex:759
 #, elixir-autogen, elixir-format
 msgid "linked lines: same application, one per language"
 msgstr ""
@@ -1581,4 +1553,44 @@ msgstr ""
 #: lib/app_web/components/vision_components.ex:139
 #, elixir-autogen, elixir-format
 msgid "No analysis yet. Your AI is connected: ask it."
+msgstr ""
+
+#: lib/app_web/components/vision_components.ex:189
+#, elixir-autogen, elixir-format
+msgid "According to the analysis, the vulnerable code runs in your application. Update it."
+msgstr ""
+
+#: lib/app_web/components/vision_components.ex:195
+#, elixir-autogen, elixir-format
+msgid "According to the analysis, your application never runs the vulnerable code. Update when convenient."
+msgstr ""
+
+#: lib/app_web/components/vision_components.ex:183
+#, elixir-autogen, elixir-format
+msgid "Affects your application"
+msgstr ""
+
+#: lib/app_web/components/vision_components.ex:184
+#, elixir-autogen, elixir-format
+msgid "Does not affect current use"
+msgstr ""
+
+#: lib/app_web/components/vision_components.ex:185
+#, elixir-autogen, elixir-format
+msgid "Impact not confirmed"
+msgstr ""
+
+#: lib/app_web/components/vision_components.ex:201
+#, elixir-autogen, elixir-format
+msgid "The analysis could not tell whether the vulnerable code runs. Treat it as if it does."
+msgstr ""
+
+#: lib/app_web/live/inventory_live.ex:736
+#, elixir-autogen, elixir-format
+msgid "vulnerability that does not affect current use"
+msgstr ""
+
+#: lib/app_web/live/inventory_live.ex:730
+#, elixir-autogen, elixir-format
+msgid "vulnerability to fix or still to analyze"
 msgstr ""
