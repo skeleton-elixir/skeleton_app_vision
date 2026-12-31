@@ -1,6 +1,7 @@
 defmodule AppWeb.VisionComponents do
   @moduledoc "Interface pieces shared by the skeleton-app-vision pages."
   use Phoenix.Component
+  use Phoenix.VerifiedRoutes, endpoint: AppWeb.Endpoint, router: AppWeb.Router
   use Gettext, backend: AppWeb.Gettext
 
   import AppWeb.CoreComponents, only: [icon: 1]
@@ -122,6 +123,39 @@ defmodule AppWeb.VisionComponents do
         </.link>
       </div>
     </header>
+    """
+  end
+
+  @doc "Shown instead of an empty analysis: how to get one from the person's AI."
+  attr :id, :string, required: true
+  attr :connected, :boolean, required: true
+  attr :advisory, :string, required: true
+  attr :app, :string, required: true
+  attr :class, :string, default: nil
+
+  def ask_ai(%{connected: true} = assigns) do
+    ~H"""
+    <div id={@id} class={["min-w-0 basis-full rounded-xl bg-v-sunk px-3 py-2 text-sm", @class]}>
+      <p class="text-v-muted">{gettext("No analysis yet. Your AI is connected: ask it.")}</p>
+      <p class="mt-1 select-all font-mono text-[13px]">
+        {gettext(
+          "Analyze %{advisory} in the application %{app} and record the result in skeleton-app-vision.",
+          advisory: @advisory,
+          app: @app
+        )}
+      </p>
+    </div>
+    """
+  end
+
+  def ask_ai(assigns) do
+    ~H"""
+    <p id={@id} class={["min-w-0 basis-full rounded-xl bg-v-sunk px-3 py-2 text-sm", @class]}>
+      {gettext("No analysis yet.")}
+      <.link navigate={~p"/tokens"} class="font-semibold underline underline-offset-2">
+        {gettext("Connect your AI to ask for one")}
+      </.link>
+    </p>
     """
   end
 end

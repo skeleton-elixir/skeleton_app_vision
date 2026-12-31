@@ -52,6 +52,15 @@ defmodule App.Findings.Finding do
     timestamps(type: :utc_datetime)
   end
 
+  # Findings the server writes by itself. Anything else was touched by an AI.
+  @automatic ["osv.dev", "skeleton-app-vision"]
+
+  @doc "Whether someone has already looked at the finding, beyond the automatic match."
+  def analyzed?(finding),
+    do:
+      finding.solution not in [nil, ""] or finding.evidence not in [nil, ""] or
+        finding.reported_by not in @automatic
+
   def severities, do: @severities
   def reachabilities, do: @reachabilities
 end

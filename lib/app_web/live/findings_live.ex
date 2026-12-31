@@ -13,6 +13,8 @@ defmodule AppWeb.FindingsLive do
   def mount(_params, _session, socket) do
     projects = Inventory.list_projects()
 
+    socket = assign(socket, :ai_connected?, App.Agents.connected?())
+
     {:ok,
      socket
      |> assign(:page_title, gettext("Findings"))
@@ -201,6 +203,15 @@ defmodule AppWeb.FindingsLive do
                 </span>
                 <span>{gettext("Reported %{at}", at: ago(f.first_reported_at))}</span>
               </p>
+
+              <.ask_ai
+                :if={f.status == "open" and !App.Findings.Finding.analyzed?(f)}
+                id={"#{dom_id}-ask"}
+                connected={@ai_connected?}
+                advisory={f.advisory_id || f.package}
+                app={f.project_label}
+                class="mt-3"
+              />
 
               <div
                 :if={f.solution}

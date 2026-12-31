@@ -72,6 +72,9 @@ defmodule App.Agents do
 
   def get_token!(id), do: Repo.get!(AgentToken, id)
 
+  @doc "Whether some AI has already used its access (and was not revoked)."
+  def connected?, do: Enum.any?(list_tokens(), &(&1.last_used_at && is_nil(&1.revoked_at)))
+
   def list_tokens, do: AgentToken |> order_by(:name) |> Repo.all()
 
   defp hash(token), do: :crypto.hash(:sha256, token) |> Base.encode16(case: :lower)

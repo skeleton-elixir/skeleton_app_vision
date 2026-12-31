@@ -31,6 +31,7 @@ defmodule AppWeb.InventoryLive do
      |> assign(:page_title, gettext("Application network"))
      |> assign(:apps, apps)
      |> assign(:agents, Overview.agents())
+     |> assign(:ai_connected?, App.Agents.connected?())
      |> assign(:mcp_endpoint, Overview.mcp_endpoint())
      |> assign(:mcp_version, Overview.mcp_version())
      |> assign(:map_w, @map_w)
@@ -1028,7 +1029,7 @@ defmodule AppWeb.InventoryLive do
                     ]}>
                       {reach_label(cve.reach)}
                     </span>
-                    <details class="min-w-0 basis-full text-sm">
+                    <details :if={cve.analyzed?} class="min-w-0 basis-full text-sm">
                       <summary class="cursor-pointer text-v-muted hover:text-v-ink">
                         {gettext("See analysis")}
                       </summary>
@@ -1036,6 +1037,13 @@ defmodule AppWeb.InventoryLive do
                         {cve.evidence}
                       </p>
                     </details>
+                    <.ask_ai
+                      :if={!cve.analyzed?}
+                      id={"cve-#{cve.id}-ask"}
+                      connected={@ai_connected?}
+                      advisory={cve.advisory}
+                      app={@selected.name}
+                    />
                   </div>
                 </li>
               </ul>

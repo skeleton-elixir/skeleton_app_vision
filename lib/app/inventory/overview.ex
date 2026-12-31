@@ -240,6 +240,7 @@ defmodule App.Inventory.Overview do
       summary: f.title,
       reach: reach_atom(f.reachability),
       evidence: f.evidence || gettext("Analysis not run yet"),
+      analyzed?: Finding.analyzed?(f),
       origin: f.origin,
       confidence: f.confidence,
       propagated_from: f.propagated_from,
