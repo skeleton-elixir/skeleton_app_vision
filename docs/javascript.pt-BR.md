@@ -12,16 +12,11 @@ não).
 > ou app de loja): quem baixa consegue extraí-lo e gravar inventário falso. Por isso o comando roda na
 > máquina de build, e o token fica como **segredo do CI**.
 
-**1. Instale** (no projeto da aplicação). Com **pnpm**, direto do repositório
-(um subdiretório do repositório, com `#path:`):
+**1. Instale** (no projeto da aplicação):
 
 ```
-pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js"
+pnpm add -D skeleton-app-vision-report   # ou npm install -D / yarn add -D
 ```
-
-O `npm` **não** instala subpasta de repositório. Se você usa `npm` ou `yarn`, **copie o arquivo**
-[`libs/js/skeleton-app-vision-report.mjs`](../libs/js/skeleton-app-vision-report.mjs) para o seu repositório (por exemplo, em
-`scripts/`) e use `node scripts/skeleton-app-vision-report.mjs` no lugar de `pnpm exec skeleton-app-vision-report`.
 
 **2. Defina no CI** `SKELETON_APP_VISION_URL` (o endereço do seu servidor) e, como segredo, o token (`SKELETON_APP_VISION_TOKEN`, o `avt_…` da tela Tokens). Nunca no código.
 

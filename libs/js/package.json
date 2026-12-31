@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "description": "Sends skeleton-app-vision the dependency inventory of a JavaScript application (React, React Native...), read from package.json and the lockfile. Runs at build/CI time.",
   "type": "module",
-  "private": true,
-  "bin": { "skeleton-app-vision-report": "./skeleton-app-vision-report.mjs" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skeleton-elixir/skeleton_app_vision.git",
+    "directory": "libs/js"
+  },
+  "publishConfig": { "access": "public" },
+  "bin": { "skeleton-app-vision-report": "skeleton-app-vision-report.mjs" },
   "main": "./skeleton-app-vision-report.mjs",
   "exports": { ".": "./skeleton-app-vision-report.mjs" },
-  "files": ["skeleton-app-vision-report.mjs"],
+  "files": ["skeleton-app-vision-report.mjs", "README.pt-BR.md"],
   "engines": { "node": ">=18" },
   "scripts": { "test": "node --test" },
   "license": "MIT"

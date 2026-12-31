@@ -158,8 +158,7 @@ defmodule AppWeb.TokensLive do
        when stack in ["react", "react_native"] do
     [
       {gettext("CI secret (never in the app code)"), env_snippet(token)},
-      {gettext("Install (pnpm)"),
-       ~s(pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js")},
+      {gettext("Install (pnpm)"), "pnpm add -D skeleton-app-vision-report"},
       {gettext("Run in CI, after install"),
        "pnpm exec skeleton-app-vision-report --env production"}
     ]

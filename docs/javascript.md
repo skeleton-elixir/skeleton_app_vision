@@ -12,17 +12,11 @@ Vite…) and for React Native (Expo or not).
 > (website or store app): anyone who downloads it can extract the token and record a fake inventory. So the
 > command runs on the build machine, and the token stays a **CI secret**.
 
-**1. Install** (in the application's project). With **pnpm**, straight from the repository
-(a subdirectory of the repository, with `#path:`):
+**1. Install** (in the application's project):
 
 ```
-pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js"
+pnpm add -D skeleton-app-vision-report   # or npm install -D / yarn add -D
 ```
-
-`npm` does **not** install a repository subfolder. If you use `npm` or `yarn`, **copy the file**
-[`libs/js/skeleton-app-vision-report.mjs`](../libs/js/skeleton-app-vision-report.mjs) into your repository (for
-example, into `scripts/`) and use `node scripts/skeleton-app-vision-report.mjs` instead of
-`pnpm exec skeleton-app-vision-report`.
 
 **2. Set in CI** `SKELETON_APP_VISION_URL` (your server's address) and, as a secret, the token
 (`SKELETON_APP_VISION_TOKEN`, the `avt_…` from the Tokens screen). Never in the code.

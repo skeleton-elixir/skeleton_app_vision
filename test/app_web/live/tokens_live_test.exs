@@ -70,7 +70,7 @@ defmodule AppWeb.TokensLiveTest do
 
         assert html =~ "skeleton-app-vision-report"
         assert html =~ "pnpm exec"
-        assert html =~ "libs/js"
+        assert html =~ "pnpm add -D skeleton-app-vision-report"
         assert html =~ "never in the app code"
         refute html =~ "otp_app"
       end

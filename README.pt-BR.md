@@ -110,12 +110,11 @@ SKELETON_APP_VISION_TOKEN=avt_...
 React / React Native ([detalhes](docs/javascript.pt-BR.md)), no CI, com as mesmas duas variáveis:
 
 ```
-pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js"
+pnpm add -D skeleton-app-vision-report
 pnpm exec skeleton-app-vision-report --env production
 ```
 
-Roda no build, nunca dentro do app. Com npm ou yarn, copie
-[o script](libs/js/skeleton-app-vision-report.mjs) para o seu repositório.
+Roda no build, nunca dentro do app. Com npm ou yarn: `npm install -D` ou `yarn add -D`.
 
 **3. Publique.** A aplicação aparece no mapa. Se o skeleton-app-vision estiver fora do ar, a sua aplicação e o seu
 build continuam funcionando.

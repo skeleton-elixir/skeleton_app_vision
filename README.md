@@ -110,12 +110,11 @@ SKELETON_APP_VISION_TOKEN=avt_...
 React / React Native ([details](docs/javascript.md)), in CI, with the same two variables:
 
 ```
-pnpm add -D "git+https://github.com/skeleton-elixir/skeleton_app_vision.git#path:/libs/js"
+pnpm add -D skeleton-app-vision-report
 pnpm exec skeleton-app-vision-report --env production
 ```
 
-It runs at build time, never inside the app. With npm or yarn, copy
-[the script](libs/js/skeleton-app-vision-report.mjs) into your repository.
+It runs at build time, never inside the app. With npm or yarn: `npm install -D` or `yarn add -D`.
 
 **3. Deploy.** The application shows up on the map. If skeleton-app-vision is down, your application and your
 build keep working.
